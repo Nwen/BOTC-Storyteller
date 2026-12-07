@@ -80,7 +80,7 @@ export function CharacterLibrary() {
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setShowCreator(true)}
-              className="px-3 py-1.5 rounded bg-green-800 hover:bg-green-700 text-sm border border-green-600"
+              className="px-3 py-1.5 rounded-sm bg-green-800 hover:bg-green-700 text-sm border border-green-600"
             >
               + New custom role
             </button>
@@ -92,7 +92,7 @@ export function CharacterLibrary() {
           <span className="text-sm text-gray-400">Language:</span>
           <button
             onClick={() => setActiveLocale('en')}
-            className={`px-3 py-1 rounded text-sm ${activeLocale === 'en' ? 'bg-blue-700' : 'bg-gray-800 hover:bg-gray-700'}`}
+            className={`px-3 py-1 rounded-sm text-sm ${activeLocale === 'en' ? 'bg-blue-700' : 'bg-gray-800 hover:bg-gray-700'}`}
           >
             English
           </button>
@@ -100,14 +100,14 @@ export function CharacterLibrary() {
             <button
               key={key}
               onClick={() => setActiveLocale(key)}
-              className={`px-3 py-1 rounded text-sm ${activeLocale === key ? 'bg-blue-700' : 'bg-gray-800 hover:bg-gray-700'}`}
+              className={`px-3 py-1 rounded-sm text-sm ${activeLocale === key ? 'bg-blue-700' : 'bg-gray-800 hover:bg-gray-700'}`}
             >
               {loc.name}
             </button>
           ))}
           <button
             onClick={() => transFileRef.current?.click()}
-            className="px-3 py-1 rounded bg-indigo-800 hover:bg-indigo-700 text-sm border border-indigo-700"
+            className="px-3 py-1 rounded-sm bg-indigo-800 hover:bg-indigo-700 text-sm border border-indigo-700"
           >
             Import translation…
           </button>
@@ -119,7 +119,7 @@ export function CharacterLibrary() {
                 const data = locales[activeLocale]
                 if (data) download(JSON.stringify(data, null, 2), `translation-${activeLocale}.json`)
               }}
-              className="px-3 py-1 rounded bg-gray-800 hover:bg-gray-700 text-sm"
+              className="px-3 py-1 rounded-sm bg-gray-800 hover:bg-gray-700 text-sm"
             >
               Export {activeLocale}
             </button>
@@ -127,7 +127,7 @@ export function CharacterLibrary() {
           {activeLocale !== 'en' && (
             <button
               onClick={() => deleteLocale(activeLocale)}
-              className="px-3 py-1 rounded bg-red-900 hover:bg-red-800 text-sm text-red-300"
+              className="px-3 py-1 rounded-sm bg-red-900 hover:bg-red-800 text-sm text-red-300"
             >
               Delete locale
             </button>
@@ -136,23 +136,23 @@ export function CharacterLibrary() {
 
         {/* Library backup */}
         <div className="flex flex-wrap gap-2">
-          <button onClick={exportLib} className="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-sm">
+          <button onClick={exportLib} className="px-3 py-1.5 rounded-sm bg-gray-800 hover:bg-gray-700 text-sm">
             Export library
           </button>
-          <button onClick={() => libFileRef.current?.click()} className="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-sm">
+          <button onClick={() => libFileRef.current?.click()} className="px-3 py-1.5 rounded-sm bg-gray-800 hover:bg-gray-700 text-sm">
             Import library
           </button>
           <input ref={libFileRef} type="file" accept=".json" className="hidden"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) handleLibFile(f); e.target.value = '' }} />
           {customRoles.length > 0 && (
-            <button onClick={exportCustom} className="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-sm">
+            <button onClick={exportCustom} className="px-3 py-1.5 rounded-sm bg-gray-800 hover:bg-gray-700 text-sm">
               Export custom roles
             </button>
           )}
         </div>
 
         {localeError && (
-          <div className="bg-red-900/50 border border-red-700 rounded p-2 text-red-300 text-sm">{localeError}</div>
+          <div className="bg-red-900/50 border border-red-700 rounded-sm p-2 text-red-300 text-sm">{localeError}</div>
         )}
       </div>
 
@@ -163,7 +163,7 @@ export function CharacterLibrary() {
           placeholder="Search characters…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full bg-gray-800 rounded px-3 py-1.5 text-sm outline-none border border-gray-700 focus:border-blue-500"
+          className="w-full bg-gray-800 rounded-sm px-3 py-1.5 text-sm outline-hidden border border-gray-700 focus:border-blue-500"
         />
       </div>
 
@@ -182,7 +182,7 @@ export function CharacterLibrary() {
                       <span className="font-medium text-sm">{role.displayName}</span>
                       <TeamBadge team={role.team} />
                       {role.custom && (
-                        <span className="text-xs bg-gray-700 text-gray-300 rounded px-1">custom</span>
+                        <span className="text-xs bg-gray-700 text-gray-300 rounded-sm px-1">custom</span>
                       )}
                     </div>
                     <p className="text-xs text-gray-400 mt-0.5 leading-snug">{role.displayAbility}</p>
@@ -197,14 +197,14 @@ export function CharacterLibrary() {
                   <div className="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button
                       onClick={() => setEditRole(role)}
-                      className="px-2 py-1 rounded bg-gray-700 hover:bg-gray-600 text-xs min-h-[32px]"
+                      className="px-2 py-1 rounded-sm bg-gray-700 hover:bg-gray-600 text-xs min-h-[32px]"
                     >
                       Edit
                     </button>
                     {role.custom && (
                       <button
                         onClick={() => removeCustomRole(role.id)}
-                        className="px-2 py-1 rounded bg-red-900 hover:bg-red-800 text-xs text-red-300 min-h-[32px]"
+                        className="px-2 py-1 rounded-sm bg-red-900 hover:bg-red-800 text-xs text-red-300 min-h-[32px]"
                       >
                         Delete
                       </button>

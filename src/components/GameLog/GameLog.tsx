@@ -23,13 +23,13 @@ export function GameLog() {
               const text = prompt('Add annotation:')
               if (text?.trim()) addLogEntry('annotation', text.trim())
             }}
-            className="px-3 py-2 rounded bg-gray-800 hover:bg-gray-700 text-sm min-h-[44px]"
+            className="px-3 py-2 rounded-sm bg-gray-800 hover:bg-gray-700 text-sm min-h-[44px]"
           >
             + Annotation
           </button>
           <button
             onClick={exportLog}
-            className="px-3 py-2 rounded bg-gray-800 hover:bg-gray-700 text-sm min-h-[44px]"
+            className="px-3 py-2 rounded-sm bg-gray-800 hover:bg-gray-700 text-sm min-h-[44px]"
           >
             Export
           </button>
@@ -43,7 +43,7 @@ export function GameLog() {
         {[...log].reverse().map((entry) => (
           <div
             key={entry.id}
-            className={`flex gap-3 rounded px-3 py-2 text-sm ${kindStyle(entry.kind)}`}
+            className={`flex gap-3 rounded-sm px-3 py-2 text-sm ${kindStyle(entry.kind)}`}
           >
             <span className="text-gray-600 shrink-0 text-xs mt-0.5">
               D{entry.day} {entry.phase}
@@ -58,7 +58,7 @@ export function GameLog() {
 
 function kindStyle(kind: string): string {
   switch (kind) {
-    case 'execution':   return 'bg-red-900/40 text-red-300'
+    case 'execution':   return 'bg-team-demon text-red-300'
     case 'player_death': return 'bg-orange-900/30 text-orange-300'
     case 'nomination':  return 'bg-indigo-900/30 text-indigo-300'
     case 'phase_change': return 'bg-gray-800 text-gray-400'

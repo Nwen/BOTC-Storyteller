@@ -33,7 +33,7 @@ export function PresentationMode() {
   if (!isPresenting) return null
 
   return (
-    <div className="fixed inset-0 z-[9999] bg-gray-950 flex flex-col select-none touch-none">
+    <div className="fixed inset-0 z-9999 bg-gray-950 flex flex-col select-none touch-none">
       <div className="flex-1 flex flex-col overflow-hidden">
         <div className="flex items-center justify-end px-4 py-3 shrink-0 gap-3">
           <button

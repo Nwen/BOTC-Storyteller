@@ -147,12 +147,12 @@ export function InfoComposer() {
                       <button
                         onClick={() => moveAtom(i, Math.max(0, i - 1))}
                         disabled={i === 0}
-                        className="w-10 h-8 rounded bg-gray-700/60 text-gray-400 hover:text-white disabled:opacity-30 text-sm leading-none"
+                        className="w-10 h-8 rounded-sm bg-gray-700/60 text-gray-400 hover:text-white disabled:opacity-30 text-sm leading-none"
                       >▲</button>
                       <button
                         onClick={() => moveAtom(i, Math.min(draft.length - 1, i + 1))}
                         disabled={i === draft.length - 1}
-                        className="w-10 h-8 rounded bg-gray-700/60 text-gray-400 hover:text-white disabled:opacity-30 text-sm leading-none"
+                        className="w-10 h-8 rounded-sm bg-gray-700/60 text-gray-400 hover:text-white disabled:opacity-30 text-sm leading-none"
                       >▼</button>
                     </div>
 
@@ -269,7 +269,7 @@ function AtomEditor({ atom, onChange, onPickCharacter, players, statementKeys, a
         <select
           value={atom.key}
           onChange={(e) => onChange({ ...atom, key: e.target.value })}
-          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 min-h-[44px] text-base outline-none focus:border-blue-500"
+          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 min-h-[44px] text-base outline-hidden focus:border-blue-500"
         >
           {statementKeys.map(({ key, label }) => (
             <option key={key} value={key}>{label}</option>
@@ -282,7 +282,7 @@ function AtomEditor({ atom, onChange, onPickCharacter, players, statementKeys, a
         <select
           value={atom.playerId ?? ''}
           onChange={(e) => onChange({ ...atom, playerId: e.target.value || null })}
-          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 min-h-[44px] text-base outline-none focus:border-blue-500"
+          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 min-h-[44px] text-base outline-hidden focus:border-blue-500"
         >
           <option value="">— pick player —</option>
           {players.map((p) => {
@@ -319,7 +319,7 @@ function AtomEditor({ atom, onChange, onPickCharacter, players, statementKeys, a
             const v = e.target.value
             onChange({ kind: 'team', value: v ? v as TeamValue : null })
           }}
-          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 min-h-[44px] text-base outline-none focus:border-blue-500"
+          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 min-h-[44px] text-base outline-hidden focus:border-blue-500"
         >
           <option value="">— pick team —</option>
           {TEAM_OPTIONS.map((v) => (
@@ -373,7 +373,7 @@ function AtomEditor({ atom, onChange, onPickCharacter, players, statementKeys, a
           value={atom.text}
           onChange={(e) => onChange({ ...atom, text: e.target.value })}
           placeholder="Free text…"
-          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 min-h-[44px] text-base outline-none focus:border-blue-500"
+          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 min-h-[44px] text-base outline-hidden focus:border-blue-500"
           style={{ userSelect: 'text' }}
         />
       )

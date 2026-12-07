@@ -155,7 +155,7 @@ export function PlayerToken({ player, x, y, tokenSize, isSelected, hidden, onSel
         style={{ top: tokenSize + 3, width: Math.max(tokenSize + 24, 72) }}
       >
         <span
-          className={`inline-block text-white rounded px-1 leading-tight ${isSelected ? 'font-semibold' : 'font-medium'}`}
+          className={`inline-block text-white rounded-sm px-1 leading-tight ${isSelected ? 'font-semibold' : 'font-medium'}`}
           style={{ fontSize: Math.max(10, tokenSize * 0.19), textShadow: '0 1px 3px #000, 0 0 8px #000' }}
         >
           {player.name}

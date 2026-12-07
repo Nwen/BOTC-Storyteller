@@ -43,7 +43,7 @@ export function DayPhase() {
           </div>
           <button
             onClick={advancePhase}
-            className="px-4 py-2 rounded bg-indigo-700 hover:bg-indigo-600 text-sm font-medium min-h-[44px]"
+            className="px-4 py-2 rounded-sm bg-indigo-700 hover:bg-indigo-600 text-sm font-medium min-h-[44px]"
           >
             Advance Phase →
           </button>
@@ -78,7 +78,7 @@ export function DayPhase() {
             <button
               onClick={submitNomination}
               disabled={!canVote}
-              className="w-full py-2.5 rounded bg-blue-700 hover:bg-blue-600 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed"
+              className="w-full py-2.5 rounded-sm bg-blue-700 hover:bg-blue-600 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Nominate
             </button>
@@ -150,7 +150,7 @@ function PlayerSelect({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
-        className="w-full bg-gray-800 rounded px-3 py-2 text-sm border border-gray-700 outline-none disabled:opacity-40"
+        className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm border border-gray-700 outline-hidden disabled:opacity-40"
       >
         <option value="">— Select —</option>
         {players.map((p) => (
@@ -214,7 +214,7 @@ function VotingPanel({
                 choice === 'yes'
                   ? 'bg-green-900 border border-green-700'
                   : choice === 'no'
-                  ? 'bg-red-900/40 border border-red-900'
+                  ? 'bg-team-demon border border-red-900'
                   : 'bg-gray-800 hover:bg-gray-700'
               } ${nomination.isResolved ? 'cursor-default' : ''}`}
             >
@@ -243,13 +243,13 @@ function VotingPanel({
         <div className="flex gap-2 pt-2">
           <button
             onClick={() => resolveNomination(nomination.id, true)}
-            className="flex-1 py-3 rounded bg-red-700 hover:bg-red-600 text-sm font-medium"
+            className="flex-1 py-3 rounded-sm bg-red-700 hover:bg-red-600 text-sm font-medium"
           >
             Execute
           </button>
           <button
             onClick={() => resolveNomination(nomination.id, false)}
-            className="flex-1 py-3 rounded bg-gray-700 hover:bg-gray-600 text-sm font-medium"
+            className="flex-1 py-3 rounded-sm bg-gray-700 hover:bg-gray-600 text-sm font-medium"
           >
             No execution
           </button>

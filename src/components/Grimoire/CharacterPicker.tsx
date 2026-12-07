@@ -74,7 +74,7 @@ export function CharacterPicker({ open, onClose, onSelect, currentRoleId, takenR
           placeholder="Search…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full bg-gray-800 rounded px-3 py-2 text-sm outline-none border border-gray-700 focus:border-blue-500"
+          className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm outline-hidden border border-gray-700 focus:border-blue-500"
         />
         {currentRoleId && (
           <button

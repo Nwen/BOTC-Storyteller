@@ -58,7 +58,7 @@ function NotesTab() {
         value={globalNotes}
         onChange={(e) => setGlobalNotes(e.target.value)}
         placeholder="Freely jot down anything here…"
-        className="flex-1 bg-gray-800 rounded p-3 text-sm border border-gray-700 outline-none focus:border-blue-500 resize-none"
+        className="flex-1 bg-gray-800 rounded-sm p-3 text-sm border border-gray-700 outline-hidden focus:border-blue-500 resize-none"
         style={{ userSelect: 'text' }}
       />
     </div>
@@ -161,7 +161,7 @@ function SetupTab() {
           <p className="text-sm font-medium mb-2 text-yellow-400">⚠ Setup-modifying roles in script</p>
           <div className="space-y-1">
             {setupRoles.map((r) => (
-              <div key={r.id} className="flex items-center gap-2 text-sm bg-yellow-900/20 border border-yellow-800 rounded px-3 py-2">
+              <div key={r.id} className="flex items-center gap-2 text-sm bg-yellow-900/20 border border-yellow-800 rounded-sm px-3 py-2">
                 <CharacterIcon role={r as RoleBase} size={28} />
                 <span>{r.name}</span>
                 <span className="text-gray-400 text-xs">— {(r as RoleBase).ability}</span>
@@ -232,7 +232,7 @@ function ConfigTab() {
             <button
               key={value}
               onClick={() => setIconSource(value)}
-              className={`px-3 py-2 rounded text-sm ${iconSource === value ? 'bg-blue-700' : 'bg-gray-800 hover:bg-gray-700'}`}
+              className={`px-3 py-2 rounded-sm text-sm ${iconSource === value ? 'bg-blue-700' : 'bg-gray-800 hover:bg-gray-700'}`}
             >
               {label}
             </button>
@@ -252,12 +252,12 @@ function ConfigTab() {
             type="text"
             value={urlDraft}
             onChange={(e) => setUrlDraft(e.target.value)}
-            className="flex-1 bg-gray-800 rounded px-3 py-2 text-sm border border-gray-700 outline-none focus:border-blue-500"
+            className="flex-1 bg-gray-800 rounded-sm px-3 py-2 text-sm border border-gray-700 outline-hidden focus:border-blue-500"
             style={{ userSelect: 'text' }}
           />
           <button
             onClick={() => setIconBaseUrl(urlDraft)}
-            className="px-3 py-2 rounded bg-blue-700 hover:bg-blue-600 text-sm"
+            className="px-3 py-2 rounded-sm bg-blue-700 hover:bg-blue-600 text-sm"
           >
             Save
           </button>
@@ -279,11 +279,11 @@ function ConfigTab() {
               const a = document.createElement('a'); a.href = url; a.download = 'botc-game.json'; a.click()
               URL.revokeObjectURL(url)
             }}
-            className="px-4 py-2 rounded bg-gray-800 hover:bg-gray-700 text-sm"
+            className="px-4 py-2 rounded-sm bg-gray-800 hover:bg-gray-700 text-sm"
           >
             Export game
           </button>
-          <label className="px-4 py-2 rounded bg-gray-800 hover:bg-gray-700 text-sm cursor-pointer">
+          <label className="px-4 py-2 rounded-sm bg-gray-800 hover:bg-gray-700 text-sm cursor-pointer">
             Import game
             <input type="file" accept=".json" className="hidden"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImportGame(f); e.target.value = '' }} />
@@ -297,13 +297,13 @@ function ConfigTab() {
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setConfirmNew('keep')}
-            className="px-4 py-2 rounded bg-gray-800 hover:bg-orange-900 text-sm"
+            className="px-4 py-2 rounded-sm bg-gray-800 hover:bg-orange-900 text-sm"
           >
             New game (keep players & script)
           </button>
           <button
             onClick={() => setConfirmNew('full')}
-            className="px-4 py-2 rounded bg-gray-800 hover:bg-red-900 text-sm"
+            className="px-4 py-2 rounded-sm bg-gray-800 hover:bg-red-900 text-sm"
           >
             New game (full reset)
           </button>

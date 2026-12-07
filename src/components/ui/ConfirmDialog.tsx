@@ -20,7 +20,7 @@ export function ConfirmDialog({
         <div className="flex gap-3 justify-end">
           <button
             onClick={onCancel}
-            className="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 text-sm"
+            className="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600 text-sm"
           >
             Cancel
           </button>

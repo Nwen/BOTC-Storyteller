@@ -29,7 +29,7 @@ export function Modal({ open, onClose, title, children, className = '' }: Props)
             <h2 className="text-lg font-semibold">{title}</h2>
             <button
               onClick={onClose}
-              className="text-gray-400 hover:text-white text-2xl leading-none px-2 py-1 rounded"
+              className="text-gray-400 hover:text-white text-2xl leading-none px-2 py-1 rounded-sm"
             >
               ×
             </button>
