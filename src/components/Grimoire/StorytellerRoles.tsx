@@ -58,7 +58,7 @@ export function StorytellerRoles() {
 
         <button
           onClick={() => setShowPicker(true)}
-          className="text-[11px] text-yellow-500/70 hover:text-yellow-400 px-2 py-1 rounded shrink-0"
+          className="text-[11px] text-yellow-500/70 hover:text-yellow-400 px-2 py-1 rounded-sm shrink-0"
         >
           {active.length === 0 ? '+ add' : '✎ edit'}
         </button>
@@ -95,7 +95,7 @@ function StorytellerRoleDetail({ role, onClose }: Readonly<{ role: ResolvedRole 
         <div className="flex justify-end">
           <button
             onClick={() => { removeStorytellerRole(role.id); onClose() }}
-            className="px-3 py-1.5 rounded text-sm bg-red-900/60 hover:bg-red-900 border border-red-800 text-red-200"
+            className="px-3 py-1.5 rounded-sm text-sm bg-red-900/60 hover:bg-red-900 border border-red-800 text-red-200"
           >
             Remove from game
           </button>
@@ -144,7 +144,7 @@ function StorytellerRolePicker({ open, onClose }: Readonly<{ open: boolean; onCl
                     onClick={() => (selected ? removeStorytellerRole(role.id) : addStorytellerRole(role.id))}
                     className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors ${
                       selected
-                        ? 'bg-yellow-900/40 border border-yellow-700'
+                        ? 'bg-team-fabled border border-yellow-700'
                         : 'bg-gray-800 hover:bg-gray-700 border border-transparent'
                     }`}
                   >

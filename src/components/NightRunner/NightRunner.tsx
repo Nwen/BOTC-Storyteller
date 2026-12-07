@@ -102,7 +102,7 @@ export function NightRunner() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <div className="flex rounded overflow-hidden border border-gray-700">
+          <div className="flex rounded-sm overflow-hidden border border-gray-700">
             <button
               onClick={() => { setNightType('first'); reset() }}
               className={`px-4 py-2 text-sm ${nightType === 'first' ? 'bg-blue-700' : 'bg-gray-800 hover:bg-gray-700'}`}
@@ -127,7 +127,7 @@ export function NightRunner() {
             Show full script
           </label>
 
-          <button onClick={reset} className="px-3 py-2 rounded bg-gray-800 hover:bg-gray-700 text-sm">
+          <button onClick={reset} className="px-3 py-2 rounded-sm bg-gray-800 hover:bg-gray-700 text-sm">
             ↺ Reset
           </button>
         </div>
@@ -186,7 +186,7 @@ export function NightRunner() {
                         })
                         goToPlayerInfo()
                       }}
-                      className="px-3 py-2 rounded bg-indigo-800 hover:bg-indigo-700 border border-indigo-600 text-sm text-indigo-200"
+                      className="px-3 py-2 rounded-sm bg-indigo-800 hover:bg-indigo-700 border border-indigo-600 text-sm text-indigo-200"
                     >
                       📋 {tpls.length > 1 ? tpl.label : 'Show info'}
                     </button>
@@ -199,7 +199,7 @@ export function NightRunner() {
               <button
                 onClick={() => setCurrentStep((i) => Math.max(0, i - 1))}
                 disabled={currentStep === 0}
-                className="flex-1 py-3 rounded bg-gray-800 hover:bg-gray-700 disabled:opacity-40 text-sm"
+                className="flex-1 py-3 rounded-sm bg-gray-800 hover:bg-gray-700 disabled:opacity-40 text-sm"
               >
                 ← Back
               </button>
@@ -283,7 +283,7 @@ function NextStepButton({
   }
 
   return (
-    <button onClick={onNext} className={`flex-1 py-3 rounded text-sm font-medium ${cls}`}>
+    <button onClick={onNext} className={`flex-1 py-3 rounded-sm text-sm font-medium ${cls}`}>
       {label}
     </button>
   )

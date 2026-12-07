@@ -69,7 +69,7 @@ export function RoleEditor({ role, open, onClose }: Props) {
           <TeamBadge team={role.team} />
           <span className="text-sm text-gray-400">{role.id}</span>
           {activeLocale !== 'en' && (
-            <span className="text-xs bg-indigo-900 text-indigo-300 rounded px-2 py-0.5 border border-indigo-700">
+            <span className="text-xs bg-indigo-900 text-indigo-300 rounded-sm px-2 py-0.5 border border-indigo-700">
               Editing: {activeLocale}
             </span>
           )}
@@ -83,14 +83,14 @@ export function RoleEditor({ role, open, onClose }: Props) {
 
         <div className="flex gap-3 justify-end pt-2">
           {isEditing && (
-            <button onClick={reset} className="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 text-sm">
+            <button onClick={reset} className="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600 text-sm">
               Reset to original
             </button>
           )}
-          <button onClick={onClose} className="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 text-sm">
+          <button onClick={onClose} className="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600 text-sm">
             Cancel
           </button>
-          <button onClick={save} className="px-4 py-2 rounded bg-blue-700 hover:bg-blue-600 text-sm font-medium">
+          <button onClick={save} className="px-4 py-2 rounded-sm bg-blue-700 hover:bg-blue-600 text-sm font-medium">
             Save
           </button>
         </div>
@@ -116,7 +116,7 @@ function Field({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           rows={rows ?? 2}
-          className="w-full bg-gray-800 rounded px-3 py-2 text-sm border border-gray-700 outline-none focus:border-blue-500 resize-y"
+          className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm border border-gray-700 outline-hidden focus:border-blue-500 resize-y"
           style={{ userSelect: 'text' }}
         />
       ) : (
@@ -124,7 +124,7 @@ function Field({
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full bg-gray-800 rounded px-3 py-2 text-sm border border-gray-700 outline-none focus:border-blue-500"
+          className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm border border-gray-700 outline-hidden focus:border-blue-500"
           style={{ userSelect: 'text' }}
         />
       )}

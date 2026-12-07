@@ -77,7 +77,7 @@ export function BluffDisplay() {
           {/* Edit button */}
           <button
             onClick={() => setShowPicker(true)}
-            className="text-[10px] text-red-500/60 hover:text-red-400 transition-colors mt-0.5 px-2 py-0.5 rounded"
+            className="text-[10px] text-red-500/60 hover:text-red-400 transition-colors mt-0.5 px-2 py-0.5 rounded-sm"
           >
             {bluffRoles.length === 0 ? '+ set bluffs' : '✎ edit'}
           </button>

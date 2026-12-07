@@ -69,7 +69,7 @@ export function PlayerCard({ player, dragHandleProps, isDragging, style }: Props
                 if (e.key === 'Enter') { renamePlayer(player.id, nameValue || player.name); setEditingName(false) }
                 if (e.key === 'Escape') { setNameValue(player.name); setEditingName(false) }
               }}
-              className="flex-1 bg-gray-800 rounded px-1.5 py-0.5 text-sm outline-none border border-blue-500 min-w-0"
+              className="flex-1 bg-gray-800 rounded-sm px-1.5 py-0.5 text-sm outline-hidden border border-blue-500 min-w-0"
               style={{ userSelect: 'text' }}
             />
           ) : (
@@ -132,7 +132,7 @@ export function PlayerCard({ player, dragHandleProps, isDragging, style }: Props
             value={player.notes}
             onChange={(e) => setPlayerNotes(player.id, e.target.value)}
             onBlur={() => setShowNotes(false)}
-            className="text-xs bg-gray-800 rounded p-1.5 border border-gray-600 resize-none outline-none w-full"
+            className="text-xs bg-gray-800 rounded-sm p-1.5 border border-gray-600 resize-none outline-hidden w-full"
             style={{ userSelect: 'text' }}
             rows={3}
           />
@@ -144,7 +144,7 @@ export function PlayerCard({ player, dragHandleProps, isDragging, style }: Props
           {player.isAlive ? (
             <button
               onPointerDown={(e) => { e.preventDefault(); killPlayer(player.id) }}
-              className="text-xs px-2 py-1 rounded bg-gray-700 hover:bg-red-900 min-h-[32px]"
+              className="text-xs px-2 py-1 rounded-sm bg-gray-700 hover:bg-red-900 min-h-[32px]"
               title="Mark dead"
             >
               ☽ Kill
@@ -153,7 +153,7 @@ export function PlayerCard({ player, dragHandleProps, isDragging, style }: Props
             <>
               <button
                 onPointerDown={(e) => { e.preventDefault(); revivePlayer(player.id) }}
-                className="text-xs px-2 py-1 rounded bg-gray-700 hover:bg-green-900 min-h-[32px]"
+                className="text-xs px-2 py-1 rounded-sm bg-gray-700 hover:bg-green-900 min-h-[32px]"
                 title="Revive"
               >
                 ✦ Revive
@@ -193,7 +193,7 @@ export function PlayerCard({ player, dragHandleProps, isDragging, style }: Props
           {/* Reminder */}
           <button
             onPointerDown={(e) => { e.preventDefault(); setShowReminder(true) }}
-            className="text-sm px-3 py-2 rounded bg-gray-700 hover:bg-gray-600 min-h-[44px]"
+            className="text-sm px-3 py-2 rounded-sm bg-gray-700 hover:bg-gray-600 min-h-[44px]"
             title="Add reminder token"
           >
             + Token
@@ -202,7 +202,7 @@ export function PlayerCard({ player, dragHandleProps, isDragging, style }: Props
           {/* Notes */}
           <button
             onPointerDown={(e) => { e.preventDefault(); setShowNotes(!showNotes) }}
-            className={`text-xs px-2 py-1 rounded min-h-[32px] ${showNotes ? 'bg-gray-600' : 'bg-gray-700 hover:bg-gray-600'}`}
+            className={`text-xs px-2 py-1 rounded-sm min-h-[32px] ${showNotes ? 'bg-gray-600' : 'bg-gray-700 hover:bg-gray-600'}`}
             title="Notes"
           >
             📝
