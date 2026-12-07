@@ -68,7 +68,7 @@ export function ReminderPicker({ open, onClose, onSelect }: Props) {
           placeholder="Search reminders…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full bg-gray-800 rounded px-3 py-2 text-sm outline-none border border-gray-700 focus:border-blue-500"
+          className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm outline-hidden border border-gray-700 focus:border-blue-500"
         />
       </div>
 
@@ -87,7 +87,7 @@ export function ReminderPicker({ open, onClose, onSelect }: Props) {
                 onClose()
               }
             }}
-            className="flex-1 bg-gray-800 rounded px-3 py-2 text-sm outline-none border border-gray-700 focus:border-blue-500"
+            className="flex-1 bg-gray-800 rounded-sm px-3 py-2 text-sm outline-hidden border border-gray-700 focus:border-blue-500"
           />
           <button
             disabled={!customText.trim()}
@@ -98,7 +98,7 @@ export function ReminderPicker({ open, onClose, onSelect }: Props) {
                 onClose()
               }
             }}
-            className="px-3 rounded bg-blue-800 hover:bg-blue-700 disabled:opacity-40 text-sm"
+            className="px-3 rounded-sm bg-blue-800 hover:bg-blue-700 disabled:opacity-40 text-sm"
           >
             Add
           </button>
@@ -115,7 +115,7 @@ export function ReminderPicker({ open, onClose, onSelect }: Props) {
             <button
               key={i}
               onClick={() => { onSelect(opt.roleId, opt.label); onClose() }}
-              className="w-full flex items-center justify-between gap-2 rounded px-3 py-2 bg-gray-800 hover:bg-gray-700 text-left"
+              className="w-full flex items-center justify-between gap-2 rounded-sm px-3 py-2 bg-gray-800 hover:bg-gray-700 text-left"
             >
               <span className="text-sm">{opt.label}</span>
               <span className="text-xs text-gray-500 shrink-0">{opt.roleName}{opt.isGlobal ? ' ★' : ''}</span>

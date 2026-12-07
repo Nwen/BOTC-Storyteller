@@ -29,7 +29,7 @@ export function useTeamLabel(team: Team): string {
 export function TeamBadge({ team }: Readonly<{ team: Team }>) {
   const label = useTeamLabel(team)
   return (
-    <span className={`inline-block rounded px-1.5 py-0.5 text-xs font-medium ${TEAM_COLORS[team]}`}>
+    <span className={`inline-block rounded-sm px-1.5 py-0.5 text-xs font-medium ${TEAM_COLORS[team]}`}>
       {label}
     </span>
   )

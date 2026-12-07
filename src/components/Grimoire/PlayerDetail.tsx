@@ -124,7 +124,7 @@ export function PlayerDetail({ player, onClose }: Props) {
               if (e.key === 'Enter') { renamePlayer(player.id, nameValue || player.name); setEditingName(false) }
               if (e.key === 'Escape') { setNameValue(player.name); setEditingName(false) }
             }}
-            className="flex-1 bg-gray-800 rounded px-2 py-1 text-sm outline-none border border-blue-500 mr-2"
+            className="flex-1 bg-gray-800 rounded-sm px-2 py-1 text-sm outline-hidden border border-blue-500 mr-2"
             style={{ userSelect: 'text' }}
           />
         ) : (
@@ -139,14 +139,14 @@ export function PlayerDetail({ player, onClose }: Props) {
         <div className="flex gap-1 shrink-0">
           <button
             onClick={() => { removePlayer(player.id); onClose() }}
-            className="text-gray-600 hover:text-red-400 px-2 py-1 rounded text-sm"
+            className="text-gray-600 hover:text-red-400 px-2 py-1 rounded-sm text-sm"
             title="Remove player"
           >
             🗑
           </button>
           <button
             onClick={onClose}
-            className="text-gray-500 hover:text-white px-2 py-1 rounded text-lg leading-none"
+            className="text-gray-500 hover:text-white px-2 py-1 rounded-sm text-lg leading-none"
           >
             ×
           </button>
@@ -206,7 +206,7 @@ export function PlayerDetail({ player, onClose }: Props) {
               <>
                 <button
                   onClick={() => killPlayer(player.id)}
-                  className="px-3 py-2 rounded bg-gray-800 hover:bg-red-900 text-sm border border-gray-700 min-h-[40px]"
+                  className="px-3 py-2 rounded-sm bg-gray-800 hover:bg-red-900 text-sm border border-gray-700 min-h-[40px]"
                 >
                   ☽ Kill
                 </button>
@@ -219,7 +219,7 @@ export function PlayerDetail({ player, onClose }: Props) {
                   {alignmentButton(true)}
                   <button
                     onClick={() => revivePlayer(player.id)}
-                    className="flex-1 px-3 py-2 rounded bg-gray-800 hover:bg-green-900 text-sm border border-gray-700 min-h-[40px]"
+                    className="flex-1 px-3 py-2 rounded-sm bg-gray-800 hover:bg-green-900 text-sm border border-gray-700 min-h-[40px]"
                   >
                     ✦ Revive
                   </button>
@@ -246,7 +246,7 @@ export function PlayerDetail({ player, onClose }: Props) {
             <button
               onClick={showYouAre}
               disabled={!player.roleId}
-              className="px-3 py-2 rounded bg-indigo-800 hover:bg-indigo-700 border border-indigo-600 text-sm text-indigo-100 disabled:opacity-40 disabled:cursor-not-allowed min-h-[40px]"
+              className="px-3 py-2 rounded-sm bg-indigo-800 hover:bg-indigo-700 border border-indigo-600 text-sm text-indigo-100 disabled:opacity-40 disabled:cursor-not-allowed min-h-[40px]"
               title={
                 perceivedResolved
                   ? `Show "YOU ARE ${perceivedResolved.displayName}"`
@@ -260,7 +260,7 @@ export function PlayerDetail({ player, onClose }: Props) {
               <button
                 onClick={showBluffs}
                 disabled={bluffs.length === 0}
-                className="px-3 py-2 rounded bg-red-900 hover:bg-red-800 border border-red-700 text-sm text-red-100 disabled:opacity-40 disabled:cursor-not-allowed min-h-[40px]"
+                className="px-3 py-2 rounded-sm bg-red-900 hover:bg-red-800 border border-red-700 text-sm text-red-100 disabled:opacity-40 disabled:cursor-not-allowed min-h-[40px]"
                 title={bluffs.length > 0 ? 'Show the Demon bluffs' : 'Set the Demon bluffs first'}
               >
                 🎭 Bluffs
@@ -269,7 +269,7 @@ export function PlayerDetail({ player, onClose }: Props) {
             {template && (
               <button
                 onClick={prepareInfo}
-                className="px-3 py-2 rounded bg-gray-800 hover:bg-gray-700 border border-gray-700 text-sm min-h-[40px]"
+                className="px-3 py-2 rounded-sm bg-gray-800 hover:bg-gray-700 border border-gray-700 text-sm min-h-[40px]"
                 title={`Load the ${perceivedResolved?.displayName ?? ''} info template`}
               >
                 📋 Info

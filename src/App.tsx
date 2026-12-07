@@ -49,7 +49,7 @@ export default function App() {
       <header className="flex items-center justify-between px-4 py-2 bg-gray-900 border-b border-gray-800 shrink-0">
         <div className="flex items-center gap-3">
           <span className="font-bold text-sm tracking-wide text-gray-300">BotC Storyteller</span>
-          <span className={`text-xs px-2 py-0.5 rounded ${phaseColor(phase)}`}>
+          <span className={`text-xs px-2 py-0.5 rounded-sm ${phaseColor(phase)}`}>
             {phase.toUpperCase()}{day > 0 ? ` · Day ${day}` : ''}
           </span>
         </div>

@@ -64,12 +64,12 @@ export function Grimoire() {
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleAdd() }}
-              className="bg-gray-800 rounded px-3 py-2 text-sm outline-none border border-gray-700 focus:border-blue-500 w-36"
+              className="bg-gray-800 rounded-sm px-3 py-2 text-sm outline-hidden border border-gray-700 focus:border-blue-500 w-36"
               style={{ userSelect: 'text' }}
             />
             <button
               onClick={handleAdd}
-              className="px-4 py-2 rounded bg-blue-700 hover:bg-blue-600 text-sm font-medium min-h-[44px]"
+              className="px-4 py-2 rounded-sm bg-blue-700 hover:bg-blue-600 text-sm font-medium min-h-[44px]"
             >
               + Add
             </button>
@@ -111,7 +111,7 @@ function RandomButton({ players, script, onRandom }: Readonly<{
     <button
       onClick={onRandom}
       disabled={!canRandom}
-      className="px-3 py-2 rounded text-sm font-medium min-h-[44px] border bg-purple-900 border-purple-700 text-purple-200 hover:bg-purple-800 disabled:opacity-40 disabled:cursor-not-allowed"
+      className="px-3 py-2 rounded-sm text-sm font-medium min-h-[44px] border bg-purple-900 border-purple-700 text-purple-200 hover:bg-purple-800 disabled:opacity-40 disabled:cursor-not-allowed"
       title={title}
     >
       🎲 Random

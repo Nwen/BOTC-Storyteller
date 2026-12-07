@@ -76,7 +76,7 @@ export function ScriptManager() {
             <button
               key={key}
               onClick={() => { loadScript(s); setWarnings([]); setError(null) }}
-              className="px-3 py-1.5 rounded bg-gray-800 hover:bg-gray-700 text-sm border border-gray-700"
+              className="px-3 py-1.5 rounded-sm bg-gray-800 hover:bg-gray-700 text-sm border border-gray-700"
             >
               {s.meta.name}
             </button>
@@ -84,7 +84,7 @@ export function ScriptManager() {
 
           <button
             onClick={() => fileRef.current?.click()}
-            className="px-3 py-1.5 rounded bg-blue-800 hover:bg-blue-700 text-sm border border-blue-600"
+            className="px-3 py-1.5 rounded-sm bg-blue-800 hover:bg-blue-700 text-sm border border-blue-600"
           >
             Import JSON…
           </button>
@@ -104,7 +104,7 @@ export function ScriptManager() {
             {savedScripts.map((entry) => (
               <div
                 key={entry.id}
-                className="flex items-stretch rounded overflow-hidden border border-gray-600 bg-gray-700"
+                className="flex items-stretch rounded-sm overflow-hidden border border-gray-600 bg-gray-700"
               >
                 <button
                   onClick={() => { loadScript(entry.script); setWarnings([]); setError(null) }}
@@ -135,7 +135,7 @@ export function ScriptManager() {
               <button
                 key={s.meta.name ?? ''}
                 onClick={() => { loadScript(s); setWarnings([]); setError(null) }}
-                className="px-3 py-1.5 rounded bg-gray-700 hover:bg-gray-600 text-sm border border-gray-600"
+                className="px-3 py-1.5 rounded-sm bg-gray-700 hover:bg-gray-600 text-sm border border-gray-600"
               >
                 {s.meta.name ?? 'Unnamed script'}
                 {s.meta.author && <span className="text-gray-400 ml-1 text-xs">— {s.meta.author}</span>}
@@ -151,10 +151,10 @@ export function ScriptManager() {
 
         {/* Warnings / errors */}
         {error && (
-          <div className="bg-red-900/50 border border-red-700 rounded p-2 text-red-300 text-sm">{error}</div>
+          <div className="bg-red-900/50 border border-red-700 rounded-sm p-2 text-red-300 text-sm">{error}</div>
         )}
         {warnings.length > 0 && (
-          <div className="bg-yellow-900/40 border border-yellow-700 rounded p-2 text-yellow-300 text-sm space-y-0.5">
+          <div className="bg-team-fabled border border-yellow-700 rounded-sm p-2 text-yellow-300 text-sm space-y-0.5">
             <p className="font-medium">Warnings:</p>
             {warnings.map((w, i) => <p key={i}>• {w}</p>)}
           </div>
@@ -182,7 +182,7 @@ export function ScriptManager() {
             placeholder="Search characters…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-gray-800 rounded px-3 py-1.5 text-sm outline-none border border-gray-700 focus:border-blue-500"
+            className="w-full bg-gray-800 rounded-sm px-3 py-1.5 text-sm outline-hidden border border-gray-700 focus:border-blue-500"
           />
         </div>
       )}
@@ -214,7 +214,7 @@ export function ScriptManager() {
                       <span className="font-medium text-sm">{role.displayName}</span>
                       <TeamBadge team={role.team} />
                       {role.custom && (
-                        <span className="text-xs bg-gray-700 text-gray-300 rounded px-1">custom</span>
+                        <span className="text-xs bg-gray-700 text-gray-300 rounded-sm px-1">custom</span>
                       )}
                     </div>
                     <p className="text-xs text-gray-400 mt-0.5 leading-snug">{role.displayAbility}</p>
