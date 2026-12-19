@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useGameStore } from '@/store/gameStore'
 import { canNominate, countYesVotes, executionThreshold, eligibleVoters } from '@/lib/voteLogic'
+import { phaseLabel } from '@/lib/phaseLabel'
 import type { Nomination, Player, VoteChoice } from '@/types'
 
 export function DayPhase() {
@@ -36,7 +37,7 @@ export function DayPhase() {
       <div className="p-4 border-b border-gray-800 shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold">Day {day} — {phase}</h2>
+            <h2 className="text-xl font-bold">{phaseLabel(phase, day)}</h2>
             <p className="text-sm text-gray-500">
               Threshold: {threshold} votes ({livingCount} living)
             </p>

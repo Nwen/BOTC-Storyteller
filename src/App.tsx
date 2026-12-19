@@ -5,6 +5,7 @@ import { useUiStore } from '@/store/uiStore'
 import type { View } from '@/store/uiStore'
 import { loadBundledLocales } from '@/lib/loadBundledLocales'
 import { loadBundledScripts } from '@/lib/loadBundledScripts'
+import { phaseLabel } from '@/lib/phaseLabel'
 import { PresentationMode } from '@/components/PlayerInfo/PresentationMode'
 import { Grimoire } from '@/components/Grimoire/Grimoire'
 import { ScriptManager } from '@/components/ScriptManager/ScriptManager'
@@ -50,7 +51,7 @@ export default function App() {
         <div className="flex items-center gap-3">
           <span className="font-bold text-sm tracking-wide text-gray-300">BotC Storyteller</span>
           <span className={`text-xs px-2 py-0.5 rounded-sm ${phaseColor(phase)}`}>
-            {phase.toUpperCase()}{day > 0 ? ` · Day ${day}` : ''}
+            {phaseLabel(phase, day).toUpperCase()}
           </span>
         </div>
         <div className="flex items-center gap-2">

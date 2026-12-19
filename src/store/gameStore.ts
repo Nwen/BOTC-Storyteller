@@ -4,6 +4,7 @@ import { nanoid } from '@/lib/nanoid'
 import { getTeamComposition } from '@/lib/teamComposition'
 import { hasFacade } from '@/lib/facadeRoles'
 import { scriptStorytellerRoleIds } from '@/lib/storytellerRoles'
+import { phaseLabel } from '@/lib/phaseLabel'
 import { useNightStore } from './nightStore'
 import type {
   GameState, GamePhase, Player, Nomination, VoteChoice, LogEntry, LogEntryKind,
@@ -28,6 +29,8 @@ interface GameActions {
   // Phase management
   setPhase: (phase: GamePhase) => void
   advancePhase: () => void
+  /** Move on to the next night, whatever the phase (no-op during a night) */
+  startNight: () => void
 
   // Players
   addPlayer: (name: string) => void
@@ -118,9 +121,13 @@ export const useGameStore = create<GameState & GameActions>()(
       advancePhase: () => {
         const { phase, day } = get()
         const { phase: next, dayIncrement } = nextPhase(phase)
-        get().addLogEntry('phase_change', `Phase: ${next}${dayIncrement ? ` (Day ${day + dayIncrement})` : ''}`)
+        get().addLogEntry('phase_change', `Phase: ${phaseLabel(next, day + dayIncrement)}`)
         set({ phase: next, day: day + dayIncrement })
         if (next === 'day') get().clearNominations()
+      },
+
+      startNight: () => {
+        while (get().phase !== 'night') get().advancePhase()
       },
 
       // ── Players ──
@@ -359,7 +366,6 @@ export const useGameStore = create<GameState & GameActions>()(
     {
       name: 'botc-game',
       version: 1,
-      partialize: ({ phase: _phase, day: _day, ...rest }) => rest,
       migrate: (persisted, version) => {
         const s = persisted as Partial<GameState>
         if (version < 1) {

@@ -1,11 +1,12 @@
 import { useGameStore } from '@/store/gameStore'
+import { phaseLabel } from '@/lib/phaseLabel'
 
 export function GameLog() {
   const { log, addLogEntry } = useGameStore()
 
   const exportLog = () => {
     const text = log
-      .map((e) => `[Day ${e.day} ${e.phase}] ${e.text}`)
+      .map((e) => `[${phaseLabel(e.phase, e.day)}] ${e.text}`)
       .join('\n')
     const blob = new Blob([text], { type: 'text/plain' })
     const url = URL.createObjectURL(blob)
@@ -46,7 +47,7 @@ export function GameLog() {
             className={`flex gap-3 rounded-sm px-3 py-2 text-sm ${kindStyle(entry.kind)}`}
           >
             <span className="text-gray-600 shrink-0 text-xs mt-0.5">
-              D{entry.day} {entry.phase}
+              {phaseLabel(entry.phase, entry.day)}
             </span>
             <span className="flex-1">{entry.text}</span>
           </div>

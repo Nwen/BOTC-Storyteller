@@ -6,6 +6,7 @@ import { useUiStore } from '@/store/uiStore'
 import { useNightStore } from '@/store/nightStore'
 import { buildNightOrder } from '@/lib/nightOrder'
 import { resolveRoleText } from '@/lib/roleResolution'
+import { phaseLabel } from '@/lib/phaseLabel'
 import { getTemplateForCharacter, getTemplateById, expandTemplateForGame } from '@/lib/infoResolution'
 import { useRolePool, useDemonPlayerId, useMinionPlayerIds } from '@/hooks/useRolePool'
 import type { NightStep } from '@/types'
@@ -17,7 +18,7 @@ const SPECIAL_TEMPLATES: Record<string, string[]> = {
 }
 
 export function NightRunner() {
-  const { script, players, day, bluffs, storytellerRoles, advancePhase, setPhase } = useGameStore()
+  const { script, players, day, bluffs, storytellerRoles, startNight, setPhase } = useGameStore()
   const { editOverrides, locales, activeLocale, customTemplates } = useLibraryStore()
   const openComposer = useInfoStore((s) => s.openComposer)
   const goToPlayerInfo = useUiStore((s) => s.goToPlayerInfo)
@@ -98,7 +99,7 @@ export function NightRunner() {
       <div className="p-4 border-b border-gray-800 shrink-0 space-y-3">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-xl font-bold">Night Order</h2>
-          <span className="text-sm text-gray-400">Day {day}</span>
+          <span className="text-sm text-gray-400">{phaseLabel('night', day)}</span>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -210,9 +211,19 @@ export function NightRunner() {
                   toggle(currentStep)
                   const nextId = steps[currentStep + 1]?.id
                   if (step.id === 'dusk') {
-                    // Enters the night phase; advancePhase also bumps the day counter
-                    // when coming from a previous day's dusk (not on the very first night).
-                    advancePhase()
+                    // Enters the night phase; the day counter goes up when coming from a
+                    // previous day (not on the very first night), which calls for the
+                    // other-nights list. Start it here, past its own Dusk step: left to
+                    // the effect above, it would reset to Dusk and a second "→ Night"
+                    // would move the game on to dawn.
+                    startNight()
+                    const newDay = useGameStore.getState().day
+                    if (newDay !== day) {
+                      resetForDay(newDay)
+                      setChecked(new Set([0]))
+                      setCurrentStep(1)
+                      return
+                    }
                   } else if (nextId === 'dawn') {
                     setPhase('dawn')
                   } else if (step.id === 'dawn') {
