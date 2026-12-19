@@ -77,3 +77,21 @@ describe('saved game', () => {
     expect(useNightStore.getState().checked).toEqual(new Set([0, 1, 2, 3]))
   })
 })
+
+describe('startNight', () => {
+  beforeEach(() => useGameStore.getState().newGame())
+
+  it('starts the first night from setup', () => {
+    useGameStore.getState().startNight()
+    expect(label()).toBe('Night 1')
+  })
+
+  it('goes on to the next night from the day, and does nothing during a night', () => {
+    const { advancePhase, startNight } = useGameStore.getState()
+    startNight(); advancePhase(); advancePhase() // Day 1
+    startNight()
+    expect(label()).toBe('Night 2')
+    startNight()
+    expect(label()).toBe('Night 2')
+  })
+})

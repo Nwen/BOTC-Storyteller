@@ -29,6 +29,8 @@ interface GameActions {
   // Phase management
   setPhase: (phase: GamePhase) => void
   advancePhase: () => void
+  /** Move on to the next night, whatever the phase (no-op during a night) */
+  startNight: () => void
 
   // Players
   addPlayer: (name: string) => void
@@ -122,6 +124,10 @@ export const useGameStore = create<GameState & GameActions>()(
         get().addLogEntry('phase_change', `Phase: ${phaseLabel(next, day + dayIncrement)}`)
         set({ phase: next, day: day + dayIncrement })
         if (next === 'day') get().clearNominations()
+      },
+
+      startNight: () => {
+        while (get().phase !== 'night') get().advancePhase()
       },
 
       // ── Players ──
