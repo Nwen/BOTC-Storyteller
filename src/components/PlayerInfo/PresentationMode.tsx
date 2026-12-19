@@ -55,15 +55,19 @@ export function PresentationMode() {
         </div>
 
         <div
-          className={`flex-1 flex flex-col items-center justify-center gap-6 p-8 overflow-auto transition-transform duration-300 ${rotated ? 'rotate-180' : ''}`}
+          className={`flex-1 flex flex-col p-8 overflow-auto transition-transform duration-300 ${rotated ? 'rotate-180' : ''}`}
         >
-          {groupCharacters(draft).map((group) =>
-            group.atoms.length === 1 ? (
-              <AtomRenderer key={group.start} atom={group.atoms[0]!} size="full" />
-            ) : (
-              <CharacterGroup key={group.start} atoms={group.atoms} />
-            ),
-          )}
+          {/* my-auto rather than justify-center: when the info is taller than the
+              screen it starts at the top and scrolls, instead of losing its first lines */}
+          <div className="my-auto flex flex-col items-center gap-6">
+            {groupCharacters(draft).map((group) =>
+              group.atoms.length === 1 ? (
+                <AtomRenderer key={group.start} atom={group.atoms[0]!} size="full" />
+              ) : (
+                <CharacterGroup key={group.start} atoms={group.atoms} />
+              ),
+            )}
+          </div>
         </div>
       </div>
     </div>

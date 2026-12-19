@@ -6,6 +6,7 @@ import { useUiStore } from '@/store/uiStore'
 import { useNightStore } from '@/store/nightStore'
 import { buildNightOrder } from '@/lib/nightOrder'
 import { resolveRoleText } from '@/lib/roleResolution'
+import { phaseLabel } from '@/lib/phaseLabel'
 import { getTemplateForCharacter, getTemplateById, expandTemplateForGame } from '@/lib/infoResolution'
 import { useRolePool, useDemonPlayerId, useMinionPlayerIds } from '@/hooks/useRolePool'
 import type { NightStep } from '@/types'
@@ -98,7 +99,7 @@ export function NightRunner() {
       <div className="p-4 border-b border-gray-800 shrink-0 space-y-3">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-xl font-bold">Night Order</h2>
-          <span className="text-sm text-gray-400">Day {day}</span>
+          <span className="text-sm text-gray-400">{phaseLabel('night', day)}</span>
         </div>
 
         <div className="flex flex-wrap gap-2">
