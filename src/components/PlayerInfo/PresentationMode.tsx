@@ -1,10 +1,21 @@
 import { useEffect, useState } from 'react'
+import { Hand, RotateCw, X } from 'lucide-react'
 import { useInfoStore } from '@/store/infoStore'
+import { useSettingsStore } from '@/store/settingsStore'
+import { useUiStore } from '@/store/uiStore'
 import { AtomRenderer } from './AtomRenderer'
 import type { DraftAtom } from '@/types'
 
+/** « You are X »: a player is being shown their own character */
+export function isRolePresentation(draft: DraftAtom[]): boolean {
+  const characters = draft.filter((a) => a.kind === 'character')
+  return characters.length === 1 && draft.some((a) => a.kind === 'statement' && a.key === 'you_are')
+}
+
 export function PresentationMode() {
-  const { isPresenting, draft, endPresentation, closeComposer } = useInfoStore()
+  const { isPresenting, draft, recipient, endPresentation, closeComposer } = useInfoStore()
+  const showRoleAbility = useSettingsStore((s) => s.showRoleAbility)
+  const concealFromPlayers = useUiStore((s) => s.concealFromPlayers)
   const [rotated, setRotated] = useState(false)
 
   // Kiosk lock: absorb back navigation and keyboard shortcuts
@@ -28,53 +39,54 @@ export function PresentationMode() {
   const handleClose = () => {
     endPresentation()
     closeComposer()
+    concealFromPlayers()
   }
 
   if (!isPresenting) return null
 
-  return (
-    <div className="fixed inset-0 z-9999 bg-gray-950 flex flex-col select-none touch-none">
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <div className="flex items-center justify-end px-4 py-3 shrink-0 gap-3">
-          <button
-            onClick={() => setRotated((r) => !r)}
-            aria-label="Rotate"
-            title="Rotate"
-            className="w-14 h-14 rounded-full flex items-center justify-center text-3xl text-gray-400 hover:text-gray-200 bg-gray-900 border border-gray-700"
-          >
-            ↻
-          </button>
-          <button
-            onClick={handleClose}
-            aria-label="Close"
-            title="Close"
-            className="w-14 h-14 rounded-full flex items-center justify-center text-3xl font-bold text-red-500 hover:text-red-400 bg-gray-900 hover:bg-red-950 border border-red-800"
-          >
-            ✕
-          </button>
-        </div>
+  const showAbility = showRoleAbility && isRolePresentation(draft)
 
-        <div
-          className={`flex-1 flex flex-col p-8 overflow-auto transition-transform duration-300 ${rotated ? 'rotate-180' : ''}`}
-        >
-          {/* my-auto rather than justify-center: when the info is taller than the
-              screen it starts at the top and scrolls, instead of losing its first lines */}
-          <div className="my-auto flex flex-col items-center gap-6">
+  return (
+    <div className="b-exhibit" role="dialog" aria-modal="true" aria-label="Information for a player">
+      <div className="b-extools">
+        <button className="b-exbtn" onClick={() => setRotated((r) => !r)} aria-label="Turn the card around" title="Turn around">
+          <RotateCw size={26} />
+        </button>
+        <button className="b-exbtn close" onClick={handleClose} aria-label="Hide" title="Hide">
+          <X size={28} />
+        </button>
+      </div>
+
+      <section className={`b-card ${rotated ? 'turned' : ''} ${recipient ? '' : '!grid-rows-[minmax(0,1fr)]'}`}>
+        {recipient && (
+          <div className="b-address"><span />{recipient}<span /></div>
+        )}
+        <div className="b-maininfo">
+          {/* min-height + centring: when the info is taller than the card it starts
+              at the top and scrolls, instead of losing its first lines */}
+          <div className="inner">
             {groupCharacters(draft).map((group) =>
               group.atoms.length === 1 ? (
-                <AtomRenderer key={group.start} atom={group.atoms[0]!} size="full" />
+                <AtomRenderer key={group.start} atom={group.atoms[0]!} size="full" showAbility={showAbility} />
               ) : (
-                <CharacterGroup key={group.start} atoms={group.atoms} />
+                <div key={group.start} className="b-triangle">
+                  {group.atoms.map((atom, i) => (
+                    <AtomRenderer key={i} atom={atom} size="grouped" />
+                  ))}
+                </div>
               ),
             )}
           </div>
         </div>
-      </div>
+      </section>
+
+      <div className="b-tapcue"><Hand size={22} />Tap to hide</div>
+      <button className="b-veil" onClick={handleClose} aria-label="Hide the information" />
     </div>
   )
 }
 
-/** Consecutive character atoms (e.g. the three Demon bluffs) are laid out together */
+/** Consecutive character atoms (e.g. the three Demon bluffs) are laid out together, as a triangle */
 function groupCharacters(atoms: DraftAtom[]): Array<{ start: number; atoms: DraftAtom[] }> {
   const groups: Array<{ start: number; atoms: DraftAtom[] }> = []
   atoms.forEach((atom, i) => {
@@ -83,21 +95,4 @@ function groupCharacters(atoms: DraftAtom[]): Array<{ start: number; atoms: Draf
     else groups.push({ start: i, atoms: [atom] })
   })
   return groups
-}
-
-/** Two per row; an odd one out is centred below, so three make a triangle */
-function CharacterGroup({ atoms }: Readonly<{ atoms: DraftAtom[] }>) {
-  const rows: DraftAtom[][] = []
-  for (let i = 0; i < atoms.length; i += 2) rows.push(atoms.slice(i, i + 2))
-  return (
-    <div className="flex flex-col items-center gap-6">
-      {rows.map((row, r) => (
-        <div key={r} className="flex justify-center gap-12 md:gap-20">
-          {row.map((atom, i) => (
-            <AtomRenderer key={i} atom={atom} size="grouped" />
-          ))}
-        </div>
-      ))}
-    </div>
-  )
 }

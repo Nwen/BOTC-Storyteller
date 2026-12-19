@@ -59,10 +59,10 @@ export default defineConfig({
         name: 'BotC Storyteller',
         short_name: 'BotC ST',
         description: 'Blood on the Clocktower Storyteller Companion',
-        theme_color: '#1e1b2e',
-        background_color: '#0f0d1a',
+        theme_color: '#0c0e15',
+        background_color: '#0c0e15',
         display: 'standalone',
-        orientation: 'landscape',
+        orientation: 'any',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

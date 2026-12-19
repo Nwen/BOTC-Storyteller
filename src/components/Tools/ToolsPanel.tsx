@@ -1,8 +1,15 @@
 import { useState } from 'react'
+import {
+  AlertTriangle, ClipboardList, Download, Eye, MessageSquareText, NotebookPen, RotateCcw, SlidersHorizontal,
+  Trash2, Upload, VenetianMask, X,
+} from 'lucide-react'
 import { useGameStore } from '@/store/gameStore'
 import { useUiStore } from '@/store/uiStore'
 import type { ToolsTab } from '@/store/uiStore'
 import { useLibraryStore } from '@/store/libraryStore'
+import { useSettingsStore } from '@/store/settingsStore'
+import { useInfoStore } from '@/store/infoStore'
+import { useRolePool } from '@/hooks/useRolePool'
 import { resolveRoleText } from '@/lib/roleResolution'
 import { getTeamComposition, getAllCompositions } from '@/lib/teamComposition'
 import { ROLE_MAP } from '@/lib/scriptImport'
@@ -13,11 +20,13 @@ import type { IconSource, RoleBase } from '@/types'
 
 type Tab = ToolsTab
 
-const TABS: Tab[] = ['info', 'bluffs', 'setup', 'config', 'notes']
-
-const TAB_LABELS: Record<Tab, string> = {
-  info: 'Player Info', bluffs: 'Bluffs', setup: 'Setup', config: 'Config', notes: 'Notes',
-}
+const TABS: { id: Tab; label: string; Icon: typeof Eye }[] = [
+  { id: 'info', label: 'Player info', Icon: MessageSquareText },
+  { id: 'bluffs', label: 'Bluffs', Icon: VenetianMask },
+  { id: 'setup', label: 'Setup', Icon: ClipboardList },
+  { id: 'config', label: 'Settings', Icon: SlidersHorizontal },
+  { id: 'notes', label: 'Notes', Icon: NotebookPen },
+]
 
 export function ToolsPanel() {
   const tab = useUiStore((s) => s.toolsTab)
@@ -25,20 +34,16 @@ export function ToolsPanel() {
 
   return (
     <div className="h-full flex flex-col">
-      <div className="border-b border-gray-800 shrink-0">
-        <div className="flex overflow-x-auto">
-          {TABS.map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`px-4 py-3 text-sm whitespace-nowrap shrink-0 ${tab === t ? 'border-b-2 border-blue-500 text-white' : 'text-gray-500 hover:text-gray-300'}`}
-            >
-              {TAB_LABELS[t]}
+      <div className="shrink-0 px-[var(--edge)] py-2.5 border-b border-gray-700 bg-[#10121b] overflow-x-auto">
+        <div className="b-seg w-max min-w-full" role="tablist" aria-label="Tools">
+          {TABS.map(({ id, label, Icon }) => (
+            <button key={id} role="tab" aria-selected={tab === id} aria-pressed={tab === id} onClick={() => setTab(id)}>
+              <Icon size={17} />{label}
             </button>
           ))}
         </div>
       </div>
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1 min-h-0 overflow-hidden">
         {tab === 'info'   && <InfoComposer />}
         {tab === 'bluffs' && <BluffsTab />}
         {tab === 'setup'  && <SetupTab />}
@@ -49,18 +54,41 @@ export function ToolsPanel() {
   )
 }
 
+/** A setting row: title, explanation, and a switch */
+function Lever({ checked, onChange, title, children }: Readonly<{
+  checked: boolean
+  onChange: (on: boolean) => void
+  title: string
+  children: React.ReactNode
+}>) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} className="b-pref" onClick={() => onChange(!checked)}>
+      <span>
+        <strong>{title}</strong>
+        <small>{children}</small>
+      </span>
+      <span className="b-lever"><span /></span>
+    </button>
+  )
+}
+
+function SectionTitle({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <h3 className="font-display text-[26px] mb-1">{children}</h3>
+}
+
 function NotesTab() {
   const { globalNotes, setGlobalNotes } = useGameStore()
   return (
-    <div className="h-full p-4 flex flex-col">
-      <label className="text-sm text-gray-400 mb-2 block">Storyteller scratchpad</label>
+    <div className="h-full p-[var(--edge)] flex flex-col gap-2">
+      <label htmlFor="st-notes" className="font-display text-[26px]">Storyteller notes</label>
       <textarea
+        id="st-notes"
         value={globalNotes}
         onChange={(e) => setGlobalNotes(e.target.value)}
-        placeholder="Freely jot down anything here…"
-        className="flex-1 bg-gray-800 rounded-sm p-3 text-sm border border-gray-700 outline-hidden focus:border-blue-500 resize-none"
-        style={{ userSelect: 'text' }}
+        placeholder="Anything worth remembering about this game…"
+        className="flex-1 bg-gray-950 rounded-lg p-4 text-[15px] leading-relaxed border border-gray-600 outline-none focus:border-yellow-400 resize-none"
       />
+      <p className="b-sub text-[13px]">Saved with the game on this device.</p>
     </div>
   )
 }
@@ -77,32 +105,28 @@ function BluffsTab() {
 
   return (
     <div className="h-full flex flex-col">
-      <div className="p-4 border-b border-gray-700 shrink-0">
-        <p className="text-sm font-medium">Demon bluffs</p>
-        <p className="text-xs text-gray-500 mt-0.5">Not-in-play good characters shown to the demon</p>
+      <div className="px-[var(--edge)] py-4 border-b border-gray-700 shrink-0">
+        <SectionTitle>Demon bluffs</SectionTitle>
+        <p className="b-sub text-[14px]">Good characters not in play, shown to the Demon.</p>
         <div className="flex flex-wrap gap-2 mt-3">
           {bluffs.map((id) => {
             const role = script?.roles.find((r) => r.id === id) ?? ROLE_MAP.get(id)
             if (!role) return null
             const res = resolveRoleText(role, editOverrides, locales, activeLocale)
             return (
-              <button
-                key={id}
-                onClick={() => removeBluff(id)}
-                className="flex items-center gap-1.5 bg-gray-800 rounded-full px-3 py-1.5 text-sm hover:bg-red-900/50"
-                title="Remove bluff"
-              >
-                <CharacterIcon role={role} size={20} />
-                {res.displayName} ×
+              <button key={id} onClick={() => removeBluff(id)} className="b-chip !pl-1.5" title="Remove bluff">
+                <CharacterIcon role={role} size={28} />
+                <span>{res.displayName}</span>
+                <X size={15} className="x" />
               </button>
             )
           })}
-          {bluffs.length === 0 && <p className="text-sm text-gray-600">None assigned.</p>}
+          {bluffs.length === 0 && <p className="text-gray-500">None chosen yet.</p>}
         </div>
       </div>
-      <div className="flex-1 scrollable p-4">
-        <p className="text-xs text-gray-500 mb-2">Click to add as bluff:</p>
-        <div className="space-y-1">
+      <div className="flex-1 scrollable px-[var(--edge)] py-4">
+        <p className="b-eyebrow mb-2">Tap to add or remove</p>
+        <div className="b-menu">
           {goodRoles.map((role) => {
             const res = resolveRoleText(role, editOverrides, locales, activeLocale)
             const already = bluffs.includes(role.id)
@@ -110,12 +134,14 @@ function BluffsTab() {
               <button
                 key={role.id}
                 onClick={() => already ? removeBluff(role.id) : addBluff(role.id)}
-                className={`w-full flex items-center gap-2 rounded px-3 py-2 text-left text-sm transition-colors ${
-                  already ? 'bg-blue-900 border border-blue-700' : 'bg-gray-800 hover:bg-gray-700'
-                }`}
+                aria-pressed={already}
+                className={already ? '!border-yellow-500 !bg-[#2a2420]' : ''}
               >
-                <CharacterIcon role={role} size={28} />
-                {res.displayName}
+                <CharacterIcon role={role} size={36} />
+                <span className="grow">
+                  <b className="block font-semibold">{res.displayName}</b>
+                  <small className="block text-gray-400 truncate">{res.displayAbility}</small>
+                </span>
               </button>
             )
           })}
@@ -134,37 +160,36 @@ function SetupTab() {
   const setupRoles = script?.roles.filter((r) => r.setup) ?? []
 
   return (
-    <div className="scrollable h-full p-4 space-y-6">
+    <div className="scrollable h-full px-[var(--edge)] py-5 space-y-7">
       <div>
-        <p className="text-sm font-medium mb-2">Current game ({playerCount} players)</p>
+        <SectionTitle>This game · {playerCount} players</SectionTitle>
         {comp ? (
           <div className="grid grid-cols-4 gap-2">
             {[
-              { label: 'Townsfolk', value: comp.townsfolk, color: 'text-blue-400' },
-              { label: 'Outsiders', value: comp.outsiders, color: 'text-cyan-400' },
-              { label: 'Minions', value: comp.minions, color: 'text-orange-400' },
-              { label: 'Demon', value: comp.demons, color: 'text-red-400' },
+              { label: 'Townsfolk', value: comp.townsfolk, color: 'tone-townsfolk' },
+              { label: 'Outsiders', value: comp.outsiders, color: 'tone-outsider' },
+              { label: 'Minions', value: comp.minions, color: 'tone-minion' },
+              { label: 'Demon', value: comp.demons, color: 'tone-demon' },
             ].map(({ label, value, color }) => (
-              <div key={label} className="bg-gray-800 rounded-lg p-3 text-center">
-                <p className={`text-2xl font-bold ${color}`}>{value}</p>
-                <p className="text-xs text-gray-500 mt-1">{label}</p>
+              <div key={label} className="b-box items-center">
+                <p className={`font-display text-[44px] leading-none ${color}`}>{value}</p>
+                <p className="text-[13px] text-gray-400">{label}</p>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-sm text-gray-500">Add players to see composition.</p>
+          <p className="text-gray-500">Add players to see the composition.</p>
         )}
       </div>
 
       {setupRoles.length > 0 && (
         <div>
-          <p className="text-sm font-medium mb-2 text-yellow-400">⚠ Setup-modifying roles in script</p>
-          <div className="space-y-1">
+          <p className="b-eyebrow mb-2"><AlertTriangle size={15} />Characters that change the setup</p>
+          <div className="space-y-2">
             {setupRoles.map((r) => (
-              <div key={r.id} className="flex items-center gap-2 text-sm bg-yellow-900/20 border border-yellow-800 rounded-sm px-3 py-2">
-                <CharacterIcon role={r as RoleBase} size={28} />
-                <span>{r.name}</span>
-                <span className="text-gray-400 text-xs">— {(r as RoleBase).ability}</span>
+              <div key={r.id} className="b-box warn !flex-row items-center gap-3">
+                <CharacterIcon role={r as RoleBase} size={36} />
+                <span><b>{r.name}</b> <span className="text-gray-400 text-[14px]">· {(r as RoleBase).ability}</span></span>
               </div>
             ))}
           </div>
@@ -172,20 +197,20 @@ function SetupTab() {
       )}
 
       <div>
-        <p className="text-sm font-medium mb-2 text-gray-400">Full composition table</p>
-        <table className="text-xs w-full border-collapse">
+        <p className="b-eyebrow mb-2">Full composition table</p>
+        <table className="text-[14px] w-full border-collapse tabular-nums">
           <thead>
             <tr className="text-gray-500">
               <th className="text-left p-1.5">Players</th>
-              <th className="p-1.5 text-blue-400">TF</th>
-              <th className="p-1.5 text-cyan-400">Out</th>
-              <th className="p-1.5 text-orange-400">Min</th>
-              <th className="p-1.5 text-red-400">Dem</th>
+              <th className="p-1.5 tone-townsfolk">TF</th>
+              <th className="p-1.5 tone-outsider">Out</th>
+              <th className="p-1.5 tone-minion">Min</th>
+              <th className="p-1.5 tone-demon">Dem</th>
             </tr>
           </thead>
           <tbody>
             {allComps.map(({ players: n, townsfolk, outsiders, minions, demons }) => (
-              <tr key={n} className={`border-t border-gray-800 ${n === playerCount ? 'bg-blue-900/30' : ''}`}>
+              <tr key={n} className={`border-t border-gray-800 ${n === playerCount ? 'bg-[#2a2420] text-yellow-300' : ''}`}>
                 <td className="p-1.5 font-medium">{n}</td>
                 <td className="p-1.5 text-center text-blue-300">{townsfolk}</td>
                 <td className="p-1.5 text-center text-cyan-300">{outsiders}</td>
@@ -209,6 +234,9 @@ const ICON_SOURCES: { value: IconSource; label: string; hint: string }[] = [
 function ConfigTab() {
   const { iconSource, setIconSource, iconBaseUrl, setIconBaseUrl, exportGameState, importGameState, newGame, newGameKeepPlayersAndScript } =
     useGameStore()
+  const settings = useSettingsStore()
+  const presentDraft = useInfoStore((s) => s.presentDraft)
+  const pool = useRolePool()
   const [urlDraft, setUrlDraft] = useState(iconBaseUrl)
   const [confirmNew, setConfirmNew] = useState<'full' | 'keep' | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
@@ -223,53 +251,72 @@ function ConfigTab() {
     }
   }
 
+  /** Try the role card on a sample character */
+  const previewRole = () => {
+    const sample = pool.find((r) => r.id === 'fortuneteller') ?? pool.find((r) => r.team === 'townsfolk')
+    if (sample) presentDraft([{ kind: 'statement', key: 'you_are' }, { kind: 'character', roleId: sample.id }], 'Example')
+  }
+
+  const lockSummary = settings.lockAfterReveal
+    ? settings.confirmUnlock ? 'Two steps before the grimoire opens again.' : 'One step: the « For the Storyteller » screen.'
+    : settings.confirmUnlock ? 'Only the confirmation is asked.' : 'Straight back to the grimoire: characters show at once.'
+
   return (
-    <div className="scrollable h-full p-4 space-y-6">
-      <div>
-        <label className="text-sm font-medium mb-2 block">Character icons</label>
-        <div className="flex flex-wrap gap-2 mb-2">
+    <div className="scrollable h-full px-[var(--edge)] py-5 space-y-8">
+      <section>
+        <SectionTitle>Presentation</SectionTitle>
+        <Lever checked={settings.showRoleAbility} onChange={settings.setShowRoleAbility} title="Show the role's ability">
+          When you show a player their character, also show its ability text under the name.
+        </Lever>
+        <button className="b-btn outline small mt-1" onClick={previewRole}>
+          <Eye size={17} />Try it
+        </button>
+      </section>
+
+      <section>
+        <SectionTitle>After the players have looked</SectionTitle>
+        <Lever checked={settings.lockAfterReveal} onChange={settings.setLockAfterReveal} title="« For the Storyteller » screen">
+          Once the info or the table view is hidden, show a neutral screen. Tap « I&rsquo;m the Storyteller » to go on.
+        </Lever>
+        <Lever checked={settings.confirmUnlock} onChange={settings.setConfirmUnlock} title="Confirm before opening the grimoire">
+          Ask once more before characters and private notes are shown again.
+        </Lever>
+        <p className="b-sub text-[14px] mt-1">{lockSummary}</p>
+      </section>
+
+      <section>
+        <SectionTitle>Character icons</SectionTitle>
+        <div className="b-seg w-max max-w-full my-2" role="group" aria-label="Icon source">
           {ICON_SOURCES.map(({ value, label }) => (
-            <button
-              key={value}
-              onClick={() => setIconSource(value)}
-              className={`px-3 py-2 rounded-sm text-sm ${iconSource === value ? 'bg-blue-700' : 'bg-gray-800 hover:bg-gray-700'}`}
-            >
+            <button key={value} aria-pressed={iconSource === value} onClick={() => setIconSource(value)}>
               {label}
             </button>
           ))}
         </div>
-        <p className="text-xs text-gray-500 mb-3">
+        <p className="b-sub text-[14px]">
           {ICON_SOURCES.find((s) => s.value === iconSource)?.hint} If an icon is missing, the other sources are
-          tried, then the character's initials.
+          tried, then the character&rsquo;s initials.
         </p>
-      </div>
+        {iconSource === 'custom' && (
+          <div className="mt-3">
+            <label htmlFor="icon-url" className="b-eyebrow mb-1.5">Custom icon base URL</label>
+            <div className="flex gap-2">
+              <input
+                id="icon-url"
+                type="text"
+                value={urlDraft}
+                onChange={(e) => setUrlDraft(e.target.value)}
+                className="flex-1 bg-gray-950 rounded-lg px-3 min-h-[44px] border border-gray-600 outline-none focus:border-yellow-400"
+              />
+              <button onClick={() => setIconBaseUrl(urlDraft)} className="b-btn next small">Save</button>
+            </div>
+            <p className="b-sub text-[13px] mt-1">Icons are loaded as: base URL + role id + &ldquo;.png&rdquo;</p>
+          </div>
+        )}
+      </section>
 
-      {iconSource === 'custom' && (
-      <div>
-        <label className="text-sm font-medium mb-2 block">Custom icon base URL</label>
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={urlDraft}
-            onChange={(e) => setUrlDraft(e.target.value)}
-            className="flex-1 bg-gray-800 rounded-sm px-3 py-2 text-sm border border-gray-700 outline-hidden focus:border-blue-500"
-            style={{ userSelect: 'text' }}
-          />
-          <button
-            onClick={() => setIconBaseUrl(urlDraft)}
-            className="px-3 py-2 rounded-sm bg-blue-700 hover:bg-blue-600 text-sm"
-          >
-            Save
-          </button>
-        </div>
-        <p className="text-xs text-gray-500 mt-1">
-          Icons are loaded as: base_url + role_id + ".png"
-        </p>
-      </div>
-      )}
-
-      <div className="space-y-2">
-        <p className="text-sm font-medium">Game state</p>
+      <section className="space-y-2">
+        <SectionTitle>Game file</SectionTitle>
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => {
@@ -279,42 +326,36 @@ function ConfigTab() {
               const a = document.createElement('a'); a.href = url; a.download = 'botc-game.json'; a.click()
               URL.revokeObjectURL(url)
             }}
-            className="px-4 py-2 rounded-sm bg-gray-800 hover:bg-gray-700 text-sm"
+            className="b-btn"
           >
-            Export game
+            <Download size={18} />Export game
           </button>
-          <label className="px-4 py-2 rounded-sm bg-gray-800 hover:bg-gray-700 text-sm cursor-pointer">
-            Import game
+          <label className="b-btn cursor-pointer">
+            <Upload size={18} />Import game
             <input type="file" accept=".json" className="hidden"
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImportGame(f); e.target.value = '' }} />
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleImportGame(f); e.target.value = '' }} />
           </label>
         </div>
-        {importError && <p className="text-xs text-red-400">{importError}</p>}
-      </div>
+        {importError && <p className="text-[14px] text-orange-400">{importError}</p>}
+      </section>
 
-      <div className="space-y-2">
-        <p className="text-sm font-medium text-red-400">Danger zone</p>
+      <section className="space-y-2">
+        <SectionTitle>New game</SectionTitle>
         <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setConfirmNew('keep')}
-            className="px-4 py-2 rounded-sm bg-gray-800 hover:bg-orange-900 text-sm"
-          >
-            New game (keep players & script)
+          <button onClick={() => setConfirmNew('keep')} className="b-btn">
+            <RotateCcw size={18} />Keep players &amp; script
           </button>
-          <button
-            onClick={() => setConfirmNew('full')}
-            className="px-4 py-2 rounded-sm bg-gray-800 hover:bg-red-900 text-sm"
-          >
-            New game (full reset)
+          <button onClick={() => setConfirmNew('full')} className="b-btn danger">
+            <Trash2 size={18} />Full reset
           </button>
         </div>
-      </div>
+      </section>
 
       <ConfirmDialog
         open={confirmNew === 'full'}
         onCancel={() => setConfirmNew(null)}
         onConfirm={() => { newGame(); setConfirmNew(null) }}
-        title="New Game"
+        title="New game"
         message="Reset everything? All players, assignments, and logs will be cleared."
         confirmLabel="Reset"
         danger
@@ -323,7 +364,7 @@ function ConfigTab() {
         open={confirmNew === 'keep'}
         onCancel={() => setConfirmNew(null)}
         onConfirm={() => { newGameKeepPlayersAndScript(); setConfirmNew(null) }}
-        title="New Game"
+        title="New game"
         message="Keep players and script, but reset all roles, tokens, and notes?"
         confirmLabel="Reset"
         danger

@@ -65,37 +65,28 @@ export function CharacterIcon({ role, size = 48, fill = false, alignment, classN
     )
   }
 
-  // Fixed-size mode (default — used in lists, pickers, etc.)
-  if (iconUrl) {
-    // The box (size, rings, borders from className) stays fixed; only the artwork
-    // inside is zoomed, so neighbouring icons never overlap
-    return (
-      <div
-        className={`rounded-full ${className}`}
-        style={{ width: size, height: size }}
-      >
+  // Fixed-size mode (default — used in lists, pickers, etc.): a small gem in the team's colours
+  return (
+    <div
+      className={`b-gem t-${team} grid place-items-center ${className}`}
+      style={{ width: size, height: size }}
+      title={iconUrl ? undefined : role.name}
+    >
+      {iconUrl ? (
         <img
           src={iconUrl}
           alt={role.name}
           width={size}
           height={size}
-          className="block w-full h-full rounded-full object-cover object-center pointer-events-none"
+          className="block w-full h-full object-contain pointer-events-none"
           style={zoom}
           onError={onError}
         />
-      </div>
-    )
-  }
-
-  return (
-    <div
-      className={`rounded-full flex items-center justify-center ${bg} ${className}`}
-      style={{ width: size, height: size }}
-      title={role.name}
-    >
-      <span className="text-white font-bold" style={{ fontSize: size * 0.35 }}>
-        {role.name.slice(0, 2).toUpperCase()}
-      </span>
+      ) : (
+        <span className="text-white font-bold" style={{ fontSize: size * 0.35 }}>
+          {role.name.slice(0, 2).toUpperCase()}
+        </span>
+      )}
     </div>
   )
 }

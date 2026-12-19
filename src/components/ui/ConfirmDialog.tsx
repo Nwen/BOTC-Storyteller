@@ -14,22 +14,14 @@ export function ConfirmDialog({
   open, onConfirm, onCancel, title = 'Confirm', message, confirmLabel = 'Confirm', danger = false,
 }: Props) {
   return (
-    <Modal open={open} onClose={onCancel} title={title} className="w-96">
+    <Modal open={open} onClose={onCancel} title={title} className="w-[420px]">
       <div className="p-5 space-y-4">
         <p className="text-gray-300">{message}</p>
         <div className="flex gap-3 justify-end">
-          <button
-            onClick={onCancel}
-            className="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600 text-sm"
-          >
+          <button onClick={onCancel} className="b-btn ghost">
             Cancel
           </button>
-          <button
-            onClick={onConfirm}
-            className={`px-4 py-2 rounded text-sm font-medium ${
-              danger ? 'bg-red-700 hover:bg-red-600' : 'bg-blue-700 hover:bg-blue-600'
-            }`}
-          >
+          <button onClick={onConfirm} className={`b-btn ${danger ? 'primary' : 'next'}`}>
             {confirmLabel}
           </button>
         </div>
