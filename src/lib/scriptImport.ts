@@ -102,7 +102,7 @@ const TB_IDS = [
 
 const SV_IDS = [
   'clockmaker','dreamer','snakecharmer','mathematician','flowergirl',
-  'towncryer','oracle','savant','seamstress','philosopher','artist',
+  'towncrier','oracle','savant','seamstress','philosopher','artist',
   'juggler','sage',
   'klutz','envoy','mutant','sweetheart',
   'fanggu','eviltwin','witch','cerenovus','pithag',

@@ -9,10 +9,28 @@ const SPECIAL_STEPS = {
 } as const
 
 type SpecialId = keyof typeof SPECIAL_STEPS
+type InfoId = 'minioninfo' | 'demoninfo'
+
+const SPECIAL_IDS = Object.keys(SPECIAL_STEPS) as SpecialId[]
+const isSpecialId = (id: string): id is SpecialId => (SPECIAL_IDS as string[]).includes(id)
+
+/**
+ * Position of Minion info and Demon info on the official first-night sheet
+ * (`firstNight` list of nightsheet.json), the same scale as `firstNight` in roles.json.
+ * Characters numbered below wake before them (Kazali, Lord of Typhon, Boffin…),
+ * Snitch, Lunatic and Summoner wake between the two.
+ */
+const FIRST_NIGHT_INFO_POSITION: Record<InfoId, number> = {
+  minioninfo: 19,
+  demoninfo:  23,
+}
 
 function specialStep(id: SpecialId): NightStep {
   return { type: 'special', id, label: SPECIAL_STEPS[id], reminder: '' }
 }
+
+/** Player characters, with Minion info and Demon info at their place on the first night */
+type PlayerSequence = (RoleBase | InfoId)[]
 
 /** Build the first-night or other-night order from in-play roles and meta overrides. */
 export function buildNightOrder(
@@ -32,18 +50,33 @@ export function buildNightOrder(
     ...(players.map((p) => p.roleId).filter(Boolean) as string[]),
     ...storytellerRoleIds,
   ])
+  const isShown = (r: RoleBase) => includeAll || inPlayIds.has(r.id)
 
-  // Determine ordered role list, always resolving against the full (translated) role pool
-  let ordered: RoleBase[]
   const metaOrder = night === 'first' ? script.metaFirstNight : script.metaOtherNight
   const roleById = new Map(allRoles.map((r) => [r.id, r]))
 
+  // Fabled & Loric act right after dusk, before every player character (official night sheet)
+  let storytellerRoles: RoleBase[]
+  let sequence: PlayerSequence
+
   if (metaOrder) {
-    // Use explicit meta order
-    ordered = metaOrder
-      .filter((id) => !['dusk', 'minioninfo', 'demoninfo', 'dawn'].includes(id))
-      .map((id) => roleById.get(id))
-      .filter((r): r is RoleBase => r !== undefined && (includeAll || inPlayIds.has(r.id)))
+    // Explicit order from the script's _meta, always resolved against the full (translated) role pool
+    const listed: PlayerSequence = []
+    for (const id of metaOrder) {
+      if (isSpecialId(id)) {
+        if (night === 'first' && (id === 'minioninfo' || id === 'demoninfo')) listed.push(id)
+        continue
+      }
+      const role = roleById.get(id)
+      if (role && isShown(role)) listed.push(role)
+    }
+    storytellerRoles = listed.filter((e): e is RoleBase => typeof e !== 'string' && isStorytellerTeam(e.team))
+    sequence = listed.filter((e) => typeof e === 'string' || !isStorytellerTeam(e.team))
+    if (night === 'first') {
+      // Not listed: Minion info opens the player characters, Demon info follows it
+      if (!sequence.includes('minioninfo')) sequence.unshift('minioninfo')
+      if (!sequence.includes('demoninfo')) sequence.splice(sequence.indexOf('minioninfo') + 1, 0, 'demoninfo')
+    }
   } else {
     const scriptIds = new Set(script.roles.map((r) => r.id))
     // The Storyteller may bring in Fabled the script doesn't list
@@ -51,41 +84,40 @@ export function buildNightOrder(
       .filter((id) => !scriptIds.has(id))
       .map((id) => roleById.get(id))
       .filter((r): r is RoleBase => r !== undefined)
-    const pool = [
-      ...(includeAll ? script.roles : script.roles.filter((r) => inPlayIds.has(r.id))),
-      ...offScript,
-    ].map((r) => roleById.get(r.id) ?? r)
-    ordered = pool
+    const ordered = [...script.roles.filter(isShown), ...offScript]
+      .map((r) => roleById.get(r.id) ?? r)
       .filter((r) => (r[roleField] ?? 0) > 0)
       .sort((a, b) => (a[roleField] ?? 0) - (b[roleField] ?? 0))
+    storytellerRoles = ordered.filter((r) => isStorytellerTeam(r.team))
+    sequence = []
+    // On the first night, each info step goes before the first character numbered after it
+    const pending: InfoId[] = night === 'first' ? ['minioninfo', 'demoninfo'] : []
+    for (const role of ordered.filter((r) => !isStorytellerTeam(r.team))) {
+      while (pending.length > 0 && (role.firstNight ?? 0) > FIRST_NIGHT_INFO_POSITION[pending[0]!]) {
+        sequence.push(pending.shift()!)
+      }
+      sequence.push(role)
+    }
+    sequence.push(...pending)
   }
 
-  const steps: NightStep[] = []
+  const steps: NightStep[] = [specialStep('dusk')]
 
-  // Fabled & Loric act right after dusk, before Minion & Demon info (official night sheet)
-  const storytellerSteps = ordered.filter((r) => isStorytellerTeam(r.team))
-  const playerSteps = ordered.filter((r) => !isStorytellerTeam(r.team))
-
-  steps.push(specialStep('dusk'))
-
-  for (const role of storytellerSteps) {
+  for (const role of storytellerRoles) {
     steps.push({ type: 'role', id: role.id, label: role.name, reminder: role[reminderField] ?? '' })
   }
 
-  if (night === 'first') {
-    steps.push(specialStep('minioninfo'))
-    steps.push(specialStep('demoninfo'))
-  }
-
-  for (const role of playerSteps) {
-    const reminder = role[reminderField] ?? ''
-    const holders = players.filter((p) => p.roleId === role.id).map((p) => p.name)
+  for (const entry of sequence) {
+    if (typeof entry === 'string') {
+      steps.push(specialStep(entry))
+      continue
+    }
     steps.push({
       type: 'role',
-      id: role.id,
-      label: role.name,
-      reminder,
-      players: holders,
+      id: entry.id,
+      label: entry.name,
+      reminder: entry[reminderField] ?? '',
+      players: players.filter((p) => p.roleId === entry.id).map((p) => p.name),
     })
   }
 
