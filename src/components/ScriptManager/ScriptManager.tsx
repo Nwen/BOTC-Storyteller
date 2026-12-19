@@ -1,3 +1,4 @@
+import { ScrollText } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { useGameStore } from '@/store/gameStore'
 import { useLibraryStore } from '@/store/libraryStore'
@@ -59,13 +60,12 @@ export function ScriptManager() {
   return (
     <div className="h-full flex flex-col" onDragOver={onDragOver} onDrop={onDrop}>
       {/* Header */}
-      <div className="p-4 border-b border-gray-800 shrink-0 space-y-3">
+      <div className="px-[var(--edge)] py-4 border-b border-gray-700 shrink-0 space-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-xl font-bold">Script</h2>
           {script?.meta.name && (
-            <span className="text-gray-400 text-sm">
+            <span className="font-display text-[26px]">
               {script.meta.name}
-              {script.meta.author && ` — ${script.meta.author}`}
+              {script.meta.author && <span className="font-sans text-[14px] text-gray-400"> · {script.meta.author}</span>}
             </span>
           )}
         </div>
@@ -84,7 +84,7 @@ export function ScriptManager() {
 
           <button
             onClick={() => fileRef.current?.click()}
-            className="px-3 py-1.5 rounded-sm bg-blue-800 hover:bg-blue-700 text-sm border border-blue-600"
+            className="px-3 py-1.5 rounded-sm bg-indigo-700 hover:bg-indigo-600 text-sm border border-indigo-500"
           >
             Import JSON…
           </button>
@@ -182,7 +182,7 @@ export function ScriptManager() {
             placeholder="Search characters…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-gray-800 rounded-sm px-3 py-1.5 text-sm outline-hidden border border-gray-700 focus:border-blue-500"
+            className="w-full bg-gray-800 rounded-sm px-3 py-1.5 text-sm outline-hidden border border-gray-700 focus:border-yellow-400"
           />
         </div>
       )}
@@ -191,7 +191,7 @@ export function ScriptManager() {
       <div className="flex-1 scrollable p-4 space-y-6">
         {!script && (
           <div className="text-center text-gray-500 py-16">
-            <p className="text-4xl mb-4">📖</p>
+            <ScrollText size={52} strokeWidth={1.3} className="mx-auto mb-4 text-yellow-400" />
             <p>No script loaded.</p>
             <p className="text-sm mt-1">Choose a base script or import a custom JSON.</p>
           </div>

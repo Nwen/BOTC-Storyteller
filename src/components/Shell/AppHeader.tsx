@@ -15,7 +15,7 @@ const TITLES: Record<View, string> = {
   day: 'Day',
   script: 'Script',
   tools: 'Tools',
-  library: 'Library',
+  library: 'Characters',
   log: 'Game log',
 }
 

@@ -1,3 +1,4 @@
+import { Sparkles } from 'lucide-react'
 import { useState, useMemo } from 'react'
 import { Modal } from '@/components/ui/Modal'
 import { CharacterIcon } from '@/components/ui/CharacterIcon'
@@ -74,7 +75,7 @@ export function CharacterPicker({ open, onClose, onSelect, currentRoleId, takenR
           placeholder="Search…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm outline-hidden border border-gray-700 focus:border-blue-500"
+          className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm outline-hidden border border-gray-700 focus:border-yellow-400"
         />
         {currentRoleId && (
           <button
@@ -96,14 +97,14 @@ export function CharacterPicker({ open, onClose, onSelect, currentRoleId, takenR
                   key={role.id}
                   onClick={() => { onSelect(role.id); onClose() }}
                   className={`flex items-center gap-2 rounded-lg p-2 text-left transition-colors
-                    ${currentRoleId === role.id ? 'bg-blue-800 border border-blue-500' : 'bg-gray-800 hover:bg-gray-700 border border-transparent'}
+                    ${currentRoleId === role.id ? 'bg-[#2a2420] border border-yellow-500' : 'bg-gray-800 hover:bg-gray-700 border border-transparent'}
                     ${takenRoleIds?.has(role.id) && currentRoleId !== role.id ? 'opacity-40' : ''}
                   `}
                   title={takenRoleIds?.has(role.id) ? 'Already assigned to a player' : undefined}
                 >
                   <CharacterIcon role={role} size={32} className="shrink-0" />
                   <span className="text-sm font-medium truncate">{role.displayName}</span>
-                  {role.custom && <span className="text-xs text-gray-400 shrink-0">✦</span>}
+                  {role.custom && <Sparkles size={13} className="text-gray-400 shrink-0" aria-label="Custom" />}
                 </button>
               ))}
             </div>

@@ -68,13 +68,13 @@ export function CustomRoleCreator({ open, onClose }: Props) {
             <label className="text-xs text-gray-500 mb-1 block">ID (unique slug)</label>
             <input type="text" value={form.id ?? ''} onChange={(e) => set('id', e.target.value)}
               placeholder="my_custom_role"
-              className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm border border-gray-700 outline-hidden focus:border-blue-500"
+              className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm border border-gray-700 outline-hidden focus:border-yellow-400"
               style={{ userSelect: 'text' }} />
           </div>
           <div>
             <label className="text-xs text-gray-500 mb-1 block">Name</label>
             <input type="text" value={form.name ?? ''} onChange={(e) => set('name', e.target.value)}
-              className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm border border-gray-700 outline-hidden focus:border-blue-500"
+              className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm border border-gray-700 outline-hidden focus:border-yellow-400"
               style={{ userSelect: 'text' }} />
           </div>
         </div>
@@ -90,7 +90,7 @@ export function CustomRoleCreator({ open, onClose }: Props) {
         <div>
           <label className="text-xs text-gray-500 mb-1 block">Ability</label>
           <textarea value={form.ability ?? ''} onChange={(e) => set('ability', e.target.value)}
-            rows={3} className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm border border-gray-700 outline-hidden resize-y focus:border-blue-500"
+            rows={3} className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm border border-gray-700 outline-hidden resize-y focus:border-yellow-400"
             style={{ userSelect: 'text' }} />
         </div>
 
@@ -99,7 +99,7 @@ export function CustomRoleCreator({ open, onClose }: Props) {
           <input type="text"
             value={Array.isArray(form.reminders) ? form.reminders.join(', ') : String(form.reminders ?? '')}
             onChange={(e) => set('reminders', e.target.value.split(',').map((s) => s.trim()).filter(Boolean))}
-            className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm border border-gray-700 outline-hidden focus:border-blue-500"
+            className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm border border-gray-700 outline-hidden focus:border-yellow-400"
             style={{ userSelect: 'text' }} />
         </div>
 
@@ -136,7 +136,7 @@ export function CustomRoleCreator({ open, onClose }: Props) {
           <label className="text-xs text-gray-500 mb-1 block">Image URL (optional)</label>
           <input type="text" value={form.image ?? ''} onChange={(e) => set('image', e.target.value)}
             placeholder="https://…"
-            className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm border border-gray-700 outline-hidden focus:border-blue-500"
+            className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm border border-gray-700 outline-hidden focus:border-yellow-400"
             style={{ userSelect: 'text' }} />
         </div>
 
@@ -150,7 +150,7 @@ export function CustomRoleCreator({ open, onClose }: Props) {
 
         <div className="flex gap-3 justify-end pt-2">
           <button onClick={onClose} className="px-4 py-2 rounded-sm bg-gray-700 hover:bg-gray-600 text-sm">Cancel</button>
-          <button onClick={submit} className="px-4 py-2 rounded-sm bg-blue-700 hover:bg-blue-600 text-sm font-medium">Create</button>
+          <button onClick={submit} className="px-4 py-2 rounded-sm bg-indigo-700 hover:bg-indigo-600 text-sm font-medium">Create</button>
         </div>
       </div>
     </Modal>

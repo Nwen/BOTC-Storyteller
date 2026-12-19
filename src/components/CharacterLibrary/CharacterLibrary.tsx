@@ -74,9 +74,9 @@ export function CharacterLibrary() {
   return (
     <div className="h-full flex flex-col">
       {/* Header */}
-      <div className="p-4 border-b border-gray-800 shrink-0 space-y-3">
+      <div className="px-[var(--edge)] py-4 border-b border-gray-700 shrink-0 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-bold">Character Library</h2>
+          <p className="b-sub text-[14.5px]">Every character, with your translations and edits.</p>
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setShowCreator(true)}
@@ -92,7 +92,7 @@ export function CharacterLibrary() {
           <span className="text-sm text-gray-400">Language:</span>
           <button
             onClick={() => setActiveLocale('en')}
-            className={`px-3 py-1 rounded-sm text-sm ${activeLocale === 'en' ? 'bg-blue-700' : 'bg-gray-800 hover:bg-gray-700'}`}
+            className={`px-3 py-1 rounded-sm text-sm ${activeLocale === 'en' ? 'bg-[#3a312b] text-yellow-200' : 'bg-gray-800 hover:bg-gray-700'}`}
           >
             English
           </button>
@@ -100,7 +100,7 @@ export function CharacterLibrary() {
             <button
               key={key}
               onClick={() => setActiveLocale(key)}
-              className={`px-3 py-1 rounded-sm text-sm ${activeLocale === key ? 'bg-blue-700' : 'bg-gray-800 hover:bg-gray-700'}`}
+              className={`px-3 py-1 rounded-sm text-sm ${activeLocale === key ? 'bg-[#3a312b] text-yellow-200' : 'bg-gray-800 hover:bg-gray-700'}`}
             >
               {loc.name}
             </button>
@@ -163,7 +163,7 @@ export function CharacterLibrary() {
           placeholder="Search characters…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full bg-gray-800 rounded-sm px-3 py-1.5 text-sm outline-hidden border border-gray-700 focus:border-blue-500"
+          className="w-full bg-gray-800 rounded-sm px-3 py-1.5 text-sm outline-hidden border border-gray-700 focus:border-yellow-400"
         />
       </div>
 

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Pencil, Plus } from 'lucide-react'
+import { Check, Pencil, Plus, Settings2 } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Medal } from '@/components/ui/Medal'
 import { CharacterIcon } from '@/components/ui/CharacterIcon'
@@ -75,7 +75,7 @@ function StorytellerRoleDetail({ role, onClose }: Readonly<{ role: ResolvedRole 
           </div>
         </div>
         {role.setup && (
-          <p className="text-xs text-yellow-300/80">⚙ Changes the game setup.</p>
+          <p className="text-xs text-yellow-300/80 flex items-center gap-1.5"><Settings2 size={14} />Changes the game setup.</p>
         )}
         {role.displayReminders.length > 0 && (
           <p className="text-xs text-gray-400">
@@ -146,7 +146,7 @@ function StorytellerRolePicker({ open, onClose }: Readonly<{ open: boolean; onCl
                       </p>
                       <p className="text-xs text-gray-500 truncate">{role.displayAbility}</p>
                     </div>
-                    {selected && <span className="shrink-0 text-yellow-400 text-lg leading-none">✓</span>}
+                    {selected && <Check size={20} className="shrink-0 text-yellow-400" />}
                   </button>
                 )
               })}

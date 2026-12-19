@@ -151,7 +151,8 @@
   body {
     @apply bg-gray-950 text-gray-100;
     font-family: var(--font-sans);
-    font-variant-numeric: tabular-nums;
+    /* Cormorant's default old-style figures make a « 1 » look like an « ı » */
+    font-variant-numeric: lining-nums tabular-nums;
     color-scheme: dark;
     -webkit-tap-highlight-color: transparent;
     user-select: none;
@@ -437,7 +438,7 @@
     padding: 0 15px; border-radius: 999px; border: 1px solid #4a4652; background: #1c1f2b; color: var(--color-brass);
     white-space: nowrap;
   }
-  .b-phase b { font: 600 20px/1 var(--font-display); color: var(--color-paper); }
+  .b-phase b { font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 1; color: var(--color-paper); }
   .b-phase small { font-size: 13.5px; color: var(--color-secondary); }
   .b-phase:hover { border-color: var(--color-brass); }
   .b-tabs {
@@ -501,6 +502,7 @@
   .b-arena.crowd .b-seat > .name { font-size: clamp(13px, 1.8cqw, 15px); margin-top: 6px; }
   .b-arena.crowd .b-seat > .job { font-size: 12px; }
   .b-arena.mini .b-seat > .name { margin-top: 3px; font-size: 12px; background: #151823d9; }
+  .b-arena.mini .b-index, .b-arena.mini .b-ghost { display: none; }
   .b-seat:hover > .name { color: #ffdc99; }
   .b-seat:focus-visible { outline: none; }
   .b-seat:focus-visible .b-medal { outline: 3px solid #ffe3a3; outline-offset: 6px; }
@@ -548,7 +550,7 @@
     position: absolute; left: 50%; top: 50%; width: calc(var(--R) - var(--coin) / 2 - 18px); height: 4px; margin-top: -2px;
     border-radius: 2px; transform-origin: 0 50%; transform: rotate(var(--deg));
     background: linear-gradient(90deg, #b8915a, #f1d6a0); box-shadow: 0 0 12px #e2bd8277;
-    animation: b-sweep .55s cubic-bezier(.3, .7, .3, 1); pointer-events: none;
+    transition: transform .5s cubic-bezier(.3, .7, .3, 1); pointer-events: none;
   }
   .b-pivot {
     position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px; border-radius: 50%;
@@ -607,7 +609,7 @@
   /* ─── Day vote ─── */
   .b-vcount { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid #3d3c4b; border-radius: 12px; background: #0e101a; outline: 1px solid #e2bd8229; outline-offset: -5px; }
   .b-vcnum { display: flex; align-items: baseline; gap: 10px; }
-  .b-vcnum span { font: 600 64px/1 var(--font-display); color: var(--color-brass); }
+  .b-vcnum span { font-family: var(--font-display); font-weight: 600; font-size: 64px; line-height: 1; color: var(--color-brass); }
   .b-vcnum small { font-size: 18px; color: var(--color-secondary); }
   .b-bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
   .b-bars i { height: 8px; border-radius: 4px; background: #3a3b46; }
@@ -676,7 +678,6 @@
 
 @keyframes b-candle { 0%, 100% { box-shadow: 0 0 12px #e2bd8250; } 50% { box-shadow: 0 0 24px #e2bd8290; } }
 @keyframes b-candle-ring { 0%, 100% { box-shadow: 0 0 12px #e2bd8255; } 50% { box-shadow: 0 0 28px #e2bd82a8; } }
-@keyframes b-sweep { from { transform: rotate(var(--from)); } to { transform: rotate(var(--deg)); } }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }

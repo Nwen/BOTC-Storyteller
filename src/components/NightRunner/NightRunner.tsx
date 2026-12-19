@@ -1,4 +1,7 @@
-import { useMemo, useEffect } from 'react'
+import { useMemo, useEffect, useRef } from 'react'
+import {
+  ArrowLeft, ArrowRight, Check, Eye, MoonStar, NotebookText, RotateCcw, Sun, Sunrise, Sunset, UserRound, Users, Flame,
+} from 'lucide-react'
 import { useGameStore } from '@/store/gameStore'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useInfoStore } from '@/store/infoStore'
@@ -9,7 +12,9 @@ import { resolveRoleText } from '@/lib/roleResolution'
 import { phaseLabel } from '@/lib/phaseLabel'
 import { getTemplateForCharacter, getTemplateById, expandTemplateForGame } from '@/lib/infoResolution'
 import { useRolePool, useDemonPlayerId, useMinionPlayerIds } from '@/hooks/useRolePool'
-import type { NightStep } from '@/types'
+import { Medal } from '@/components/ui/Medal'
+import { ClockRing, Seat } from '@/components/Grimoire/Seat'
+import type { NightStep, RoleBase } from '@/types'
 
 /** Info templates backing the non-character night steps */
 const SPECIAL_TEMPLATES: Record<string, string[]> = {
@@ -17,18 +22,39 @@ const SPECIAL_TEMPLATES: Record<string, string[]> = {
   demoninfo: ['demon_minions', 'demon_info'],
 }
 
+/** What to do on the steps that come without a reminder text */
+const SPECIAL_HINTS: Record<string, string> = {
+  dusk: 'Ask everyone to close their eyes. Check the Fabled and the Travellers that act at dusk.',
+  dawn: 'Wake everyone up, then announce who died during the night.',
+}
+
+const SPECIAL_ICONS: Record<string, typeof Sun> = {
+  dusk: Sunset, dawn: Sunrise, minioninfo: Users, demoninfo: Flame,
+}
+
+function StepCoin({ step, role, size }: Readonly<{ step: NightStep; role: RoleBase | undefined; size: number }>) {
+  if (step.type === 'role' && role) return <Medal role={role} size={size} />
+  const Icon = SPECIAL_ICONS[step.id] ?? MoonStar
+  return (
+    <span className="b-phasecoin" style={{ '--coin': `${size}px` } as React.CSSProperties}>
+      <Icon size={Math.round(size * 0.46)} />
+    </span>
+  )
+}
+
 export function NightRunner() {
   const { script, players, day, bluffs, storytellerRoles, startNight, setPhase } = useGameStore()
   const { editOverrides, locales, activeLocale, customTemplates } = useLibraryStore()
   const openComposer = useInfoStore((s) => s.openComposer)
   const goToPlayerInfo = useUiStore((s) => s.goToPlayerInfo)
+  const openPlayer = useUiStore((s) => s.openPlayer)
   const rolePool = useRolePool()
   const demonPlayerId = useDemonPlayerId()
   const minionPlayerIds = useMinionPlayerIds()
 
   const {
     forDay, nightType, includeAll, currentStep, checked,
-    setNightType, setIncludeAll, setCurrentStep, setChecked, resetForDay,
+    setIncludeAll, setCurrentStep, setChecked, resetForDay,
   } = useNightStore()
 
   // Progress survives leaving the view; only a new day starts a fresh night
@@ -56,6 +82,13 @@ export function NightRunner() {
 
   const total = steps.length
   const step = steps[currentStep]
+  const role = step?.type === 'role' ? resolvedPool.find((r) => r.id === step.id) : undefined
+
+  // Keep the current step in view in the strip
+  const stripRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    stripRef.current?.querySelector('.now')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
+  }, [currentStep, nightType])
 
   const toggle = (i: number) =>
     setChecked((prev) => {
@@ -82,192 +115,193 @@ export function NightRunner() {
     setChecked(new Set([...checked].map((i) => indexOf(steps[i]?.id ?? '')).filter((j) => j >= 0)))
   }
 
+  /** Who is awake for this step, to light them up on the mini grimoire */
+  const awakeIds = useMemo(() => {
+    if (!step) return new Set<string>()
+    if (step.id === 'minioninfo') return new Set([...minionPlayerIds, ...(demonPlayerId ? [demonPlayerId] : [])])
+    if (step.id === 'demoninfo') return new Set(demonPlayerId ? [demonPlayerId] : [])
+    if (step.type !== 'role') return new Set<string>()
+    return new Set(players.filter((p) => p.roleId === step.id).map((p) => p.id))
+  }, [step, players, minionPlayerIds, demonPlayerId])
+
+  const onNext = () => {
+    if (!step) return
+    toggle(currentStep)
+    const nextId = steps[currentStep + 1]?.id
+    if (step.id === 'dusk') {
+      // Enters the night phase; the day counter goes up when coming from a
+      // previous day (not on the very first night), which calls for the
+      // other-nights list. Start it here, past its own Dusk step: left to
+      // the effect above, it would reset to Dusk and a second "Night"
+      // would move the game on to dawn.
+      startNight()
+      const newDay = useGameStore.getState().day
+      if (newDay !== day) {
+        resetForDay(newDay)
+        setChecked(new Set([0]))
+        setCurrentStep(1)
+        return
+      }
+    } else if (nextId === 'dawn') {
+      setPhase('dawn')
+    } else if (step.id === 'dawn') {
+      setPhase('day')
+    }
+    if (currentStep === total - 1) reset()
+    else setCurrentStep((i) => i + 1)
+  }
+
   if (!script) {
     return (
-      <div className="h-full flex items-center justify-center text-gray-500">
-        <div className="text-center">
-          <p className="text-4xl mb-3">🌙</p>
-          <p>No script loaded.</p>
+      <div className="h-full grid place-items-center text-center text-gray-400">
+        <div className="flex flex-col items-center gap-3">
+          <MoonStar size={52} strokeWidth={1.3} className="text-yellow-400" />
+          <p className="font-display text-[30px] text-gray-100">No script loaded</p>
+          <p>Pick a script in the Script tab to get the night order.</p>
         </div>
       </div>
     )
   }
 
+  const templates = step
+    ? (step.type === 'role'
+        ? [getTemplateForCharacter(step.id, customTemplates)]
+        : (SPECIAL_TEMPLATES[step.id] ?? []).map((id) => getTemplateById(id, customTemplates))
+      ).filter((t) => t !== undefined)
+    : []
+
+  const awake = players.filter((p) => awakeIds.has(p.id))
+
   return (
-    <div className="h-full flex flex-col">
-      {/* Controls */}
-      <div className="p-4 border-b border-gray-800 shrink-0 space-y-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-xl font-bold">Night Order</h2>
-          <span className="text-sm text-gray-400">{phaseLabel('night', day)}</span>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <div className="flex rounded-sm overflow-hidden border border-gray-700">
-            <button
-              onClick={() => { setNightType('first'); reset() }}
-              className={`px-4 py-2 text-sm ${nightType === 'first' ? 'bg-blue-700' : 'bg-gray-800 hover:bg-gray-700'}`}
-            >
-              First Night
-            </button>
-            <button
-              onClick={() => { setNightType('other'); reset() }}
-              className={`px-4 py-2 text-sm ${nightType === 'other' ? 'bg-blue-700' : 'bg-gray-800 hover:bg-gray-700'}`}
-            >
-              Other Nights
-            </button>
-          </div>
-
-          <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={includeAll}
-              onChange={(e) => toggleFullScript(e.target.checked)}
-              className="w-4 h-4"
-            />
-            Show full script
-          </label>
-
-          <button onClick={reset} className="px-3 py-2 rounded-sm bg-gray-800 hover:bg-gray-700 text-sm">
-            ↺ Reset
-          </button>
-        </div>
-      </div>
-
-      <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
-        {/* Current step highlight */}
-        {step && (
-          <div className="md:w-80 border-b md:border-b-0 md:border-r border-gray-800 p-6 shrink-0 flex flex-col gap-4">
-            <div className="text-xs text-gray-500 uppercase tracking-wide">
-              Step {currentStep + 1} of {total}
-            </div>
-
-            <div>
-              <p className={`text-2xl font-bold ${step.type === 'special' ? 'text-yellow-400' : 'text-white'}`}>
-                {step.label}
-              </p>
-              {step.players && step.players.length > 0 && (
-                <p className="text-sm text-blue-400 mt-1">{step.players.join(', ')}</p>
-              )}
-            </div>
-
-            {step.reminder && (
-              <div className="bg-gray-800 rounded-lg p-4 text-sm text-gray-300 leading-relaxed">
-                {step.reminder}
-              </div>
-            )}
-
-            {step.type === 'special' && step.id === 'minioninfo' && (
-              <div className="bg-orange-900/30 border border-orange-700 rounded-lg p-3 text-sm text-orange-300">
-                Tell minions: who the demon is, and (if 3+ minions) who each other is.
-              </div>
-            )}
-            {step.type === 'special' && step.id === 'demoninfo' && (
-              <div className="bg-red-900/30 border border-red-700 rounded-lg p-3 text-sm text-red-300">
-                Tell demon: who the minions are, and 3 not-in-play good characters as bluffs.
-              </div>
-            )}
-
-            {(() => {
-              const tpls = (
-                step.type === 'role'
-                  ? [getTemplateForCharacter(step.id, customTemplates)]
-                  : (SPECIAL_TEMPLATES[step.id] ?? []).map((id) => getTemplateById(id, customTemplates))
-              ).filter((t) => t !== undefined)
-              if (tpls.length === 0) return null
-              return (
-                <div className="flex flex-wrap gap-2">
-                  {tpls.map((tpl) => (
-                    <button
-                      key={tpl.id}
-                      onClick={() => {
-                        openComposer({
-                          draft: expandTemplateForGame(tpl, { bluffs, demonPlayerId, minionPlayerIds, players }),
-                          templateId: tpl.id,
-                        })
-                        goToPlayerInfo()
-                      }}
-                      className="px-3 py-2 rounded-sm bg-indigo-800 hover:bg-indigo-700 border border-indigo-600 text-sm text-indigo-200"
-                    >
-                      📋 {tpls.length > 1 ? tpl.label : 'Show info'}
-                    </button>
-                  ))}
-                </div>
-              )
-            })()}
-
-            <div className="flex gap-2 mt-auto">
-              <button
-                onClick={() => setCurrentStep((i) => Math.max(0, i - 1))}
-                disabled={currentStep === 0}
-                className="flex-1 py-3 rounded-sm bg-gray-800 hover:bg-gray-700 disabled:opacity-40 text-sm"
-              >
-                ← Back
-              </button>
-              <NextStepButton
-                step={step}
-                nextStepId={steps[currentStep + 1]?.id}
-                onNext={() => {
-                  toggle(currentStep)
-                  const nextId = steps[currentStep + 1]?.id
-                  if (step.id === 'dusk') {
-                    // Enters the night phase; the day counter goes up when coming from a
-                    // previous day (not on the very first night), which calls for the
-                    // other-nights list. Start it here, past its own Dusk step: left to
-                    // the effect above, it would reset to Dusk and a second "→ Night"
-                    // would move the game on to dawn.
-                    startNight()
-                    const newDay = useGameStore.getState().day
-                    if (newDay !== day) {
-                      resetForDay(newDay)
-                      setChecked(new Set([0]))
-                      setCurrentStep(1)
-                      return
-                    }
-                  } else if (nextId === 'dawn') {
-                    setPhase('dawn')
-                  } else if (step.id === 'dawn') {
-                    setPhase('day')
-                  }
-                  if (currentStep === total - 1) reset()
-                  else setCurrentStep((i) => i + 1)
-                }}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Step list */}
-        <div className="flex-1 scrollable p-4 space-y-1">
-          {steps.map((s, i) => (
+    <div className="h-full grid grid-rows-[auto_minmax(0,1fr)_auto_auto]">
+      {/* Steps */}
+      <div className="b-strip" ref={stripRef} aria-label={`${phaseLabel("night", day)}: steps`}>
+        {steps.map((s, i) => {
+          const r = s.type === 'role' ? resolvedPool.find((x) => x.id === s.id) : undefined
+          return (
             <button
               key={s.id + String(i)}
               onClick={() => setCurrentStep(i)}
-              className={`w-full flex items-center gap-3 rounded-lg px-4 py-3 text-left transition-colors ${
-                i === currentStep
-                  ? 'bg-blue-800 border border-blue-600'
-                  : checked.has(i)
-                  ? 'bg-gray-800/50 opacity-60'
-                  : 'bg-gray-800 hover:bg-gray-700'
-              }`}
+              className={`${i === currentStep ? 'now' : ''} ${checked.has(i) ? 'checked' : ''}`}
+              aria-current={i === currentStep ? 'step' : undefined}
             >
-              <span className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 text-xs ${
-                checked.has(i) ? 'bg-green-800 border-green-600 text-green-300' : 'border-gray-600'
-              }`}>
-                {checked.has(i) ? '✓' : i + 1}
-              </span>
-              <div className="min-w-0">
-                <span className={`text-sm font-medium ${s.type === 'special' ? 'text-yellow-400' : ''}`}>
-                  {s.label}
-                </span>
-                {s.players && s.players.length > 0 && (
-                  <span className="text-xs text-blue-400 ml-2">{s.players.join(', ')}</span>
-                )}
-              </div>
+              <StepCoin step={s} role={r} size={30} />
+              <b>{s.label}</b>
+              <small>{s.players?.length ? s.players.join(', ') : s.type === 'special' ? 'Storyteller' : 'Not in play'}</small>
+              {checked.has(i) && <span className="tick"><Check size={12} strokeWidth={3} /></span>}
             </button>
-          ))}
+          )
+        })}
+      </div>
+
+      {/* Current step */}
+      {step ? (
+        <section className="b-step">
+          <span className="b-eyebrow">Step {currentStep + 1} of {total}</span>
+          <div className="b-sthead">
+            <StepCoin step={step} role={role} size={76} />
+            <div className="min-w-0">
+              <h2 className={step.type === 'special' ? 'text-yellow-400' : ''}>{step.label}</h2>
+              {step.players && step.players.length > 0 ? (
+                <p>Awake: <b>{step.players.join(', ')}</b></p>
+              ) : step.type === 'role' ? (
+                <p>Nobody holds this character: pretend to wake someone, or skip.</p>
+              ) : null}
+            </div>
+          </div>
+
+          {(step.reminder || SPECIAL_HINTS[step.id]) && (
+            <p className="b-instruction">{step.reminder || SPECIAL_HINTS[step.id]}</p>
+          )}
+
+          {step.id === 'minioninfo' && (
+            <div className="b-box evil">
+              <span className="b-eyebrow">Minion info</span>
+              Tell the Minions who the Demon is, and (with 3 or more Minions) who each other is.
+            </div>
+          )}
+          {step.id === 'demoninfo' && (
+            <div className="b-box evil">
+              <span className="b-eyebrow">Demon info</span>
+              Tell the Demon who the Minions are, and show 3 not-in-play good characters as bluffs.
+            </div>
+          )}
+
+          {(templates.length > 0 || awake.length > 0) && (
+            <div className="flex flex-wrap gap-2">
+              {templates.map((tpl) => (
+                <button
+                  key={tpl.id}
+                  onClick={() => {
+                    openComposer({
+                      draft: expandTemplateForGame(tpl, { bluffs, demonPlayerId, minionPlayerIds, players }),
+                      templateId: tpl.id,
+                    })
+                    goToPlayerInfo()
+                  }}
+                  className="b-btn outline small"
+                >
+                  {templates.length > 1 ? <NotebookText size={17} /> : <Eye size={17} />}
+                  {templates.length > 1 ? tpl.label : 'Show info'}
+                </button>
+              ))}
+              {awake.map((p) => (
+                <button key={p.id} className="b-btn ghost small" onClick={() => openPlayer(p.id)} title="Open this player's sheet in the grimoire">
+                  <UserRound size={17} />{p.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : (
+        <section className="b-step"><p className="b-sub">No step tonight.</p></section>
+      )}
+
+      {/* Mini grimoire */}
+      <div className="b-mini">
+        <div className="b-arena mini b-mini-ring !h-auto rounded-xl" aria-label="Grimoire">
+          <ClockRing n={players.length}>
+            {players.map((p, i) => (
+              <Seat
+                key={p.id}
+                player={p}
+                index={i}
+                count={players.length}
+                className={awakeIds.has(p.id) ? 'awake' : ''}
+                label={null}
+                showReminders={false}
+                onClick={() => openPlayer(p.id)}
+              />
+            ))}
+          </ClockRing>
+        </div>
+        <div className="flex flex-col gap-3 min-w-0">
+          <ul className="b-legend !border-t-0 !pt-1">
+            <li><i className="lg awake" />Awake for this step</li>
+            <li><i className="lg dead" />Dead</li>
+            <li className="text-gray-400 text-[13px]">Tap a seat to open its sheet.</li>
+          </ul>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={includeAll}
+            onClick={() => toggleFullScript(!includeAll)}
+            className="flex items-center gap-3 text-left text-[14.5px]"
+          >
+            <span className="b-lever !ml-0 scale-90 origin-left"><span /></span>
+            Every script character
+          </button>
+          <button className="b-link self-start" onClick={reset}><RotateCcw size={16} />Start the night over</button>
         </div>
       </div>
+
+      {/* Back / next */}
+      <nav className="b-navbar" aria-label="Night steps">
+        <button className="b-btn ghost" onClick={() => setCurrentStep((i) => Math.max(0, i - 1))} disabled={currentStep === 0}>
+          <ArrowLeft size={19} />Back
+        </button>
+        {step && <NextStepButton step={step} nextStepId={steps[currentStep + 1]?.id} onNext={onNext} />}
+      </nav>
     </div>
   )
 }
@@ -279,23 +313,18 @@ function NextStepButton({
   nextStepId: string | undefined
   onNext: () => void
 }>) {
-  let label = 'Next →'
-  let cls = 'bg-blue-700 hover:bg-blue-600'
-
   if (step.id === 'dusk') {
-    label = '→ Night'
-    cls = 'bg-indigo-700 hover:bg-indigo-600'
-  } else if (nextStepId === 'dawn') {
-    label = '→ Dawn'
-    cls = 'bg-indigo-700 hover:bg-indigo-600'
-  } else if (step.id === 'dawn') {
-    label = '→ Day'
-    cls = 'bg-yellow-700 hover:bg-yellow-600'
+    return <button onClick={onNext} className="b-btn primary grow"><MoonStar size={19} />Night falls</button>
   }
-
+  if (nextStepId === 'dawn') {
+    return <button onClick={onNext} className="b-btn primary grow"><Sunrise size={19} />Dawn</button>
+  }
+  if (step.id === 'dawn') {
+    return <button onClick={onNext} className="b-btn brass grow"><Sun size={19} />Start the day</button>
+  }
   return (
-    <button onClick={onNext} className={`flex-1 py-3 rounded-sm text-sm font-medium ${cls}`}>
-      {label}
+    <button onClick={onNext} className="b-btn next grow">
+      Next: done<ArrowRight size={19} />
     </button>
   )
 }
