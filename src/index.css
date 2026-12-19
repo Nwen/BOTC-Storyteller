@@ -679,6 +679,32 @@
 @keyframes b-candle { 0%, 100% { box-shadow: 0 0 12px #e2bd8250; } 50% { box-shadow: 0 0 24px #e2bd8290; } }
 @keyframes b-candle-ring { 0%, 100% { box-shadow: 0 0 12px #e2bd8255; } 50% { box-shadow: 0 0 28px #e2bd82a8; } }
 
+/*
+  Landscape (iPad 1024×768, desktop): panels go beside the clock face instead of under it,
+  so the circle keeps its height. Unlayered, to win over the utilities on the panels.
+*/
+@media (orientation: landscape) and (min-width: 900px) {
+  .b-split { flex-direction: row; }
+  .b-split > .b-dock {
+    width: clamp(340px, 38vw, 460px); flex: none; max-height: none; overflow: auto;
+    border-top: 0; border-left: 1px solid #977b54; box-shadow: -8px 0 40px #06081182;
+  }
+  .b-split > .b-dock::before { display: none; }
+  .b-split > .b-dock .b-votegrid { grid-template-columns: 1fr; }
+  .b-night {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .b-night > .b-strip { grid-column: 1 / -1; }
+  .b-night > .b-step { grid-column: 1; grid-row: 2; }
+  .b-night > .b-mini {
+    grid-column: 2; grid-row: 2 / 4; grid-template-columns: 1fr; align-content: start;
+    border-top: 0; border-left: 1px solid #75644a; width: clamp(300px, 34vw, 400px);
+  }
+  .b-night > .b-mini .b-mini-ring { width: 100%; }
+  .b-night > .b-navbar { grid-column: 1; grid-row: 3; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }

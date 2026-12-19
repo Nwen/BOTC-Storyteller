@@ -13,8 +13,8 @@ export function Grimoire() {
   const selected = players.find((p) => p.id === selectedId) ?? null
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0">
+    <div className="b-split h-full flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 min-w-0">
         {players.length === 0 ? (
           <div className="b-arena grid place-items-center text-center">
             <div className="flex flex-col items-center gap-3 text-gray-400">

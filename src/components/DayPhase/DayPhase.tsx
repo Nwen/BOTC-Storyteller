@@ -107,8 +107,8 @@ export function DayPhase() {
   const up = handDeg !== null && Math.sin((handDeg * Math.PI) / 180) > 0.2
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
-      <div className={`b-arena flex-1 min-h-0 ${players.length >= 13 ? 'crowd' : ''}`}>
+    <div className="b-split h-full flex flex-col overflow-hidden">
+      <div className={`b-arena flex-1 min-h-0 min-w-0 ${players.length >= 13 ? 'crowd' : ''}`}>
         <div className="b-corner right flex flex-col items-end">
           <span className="b-stats"><Users size={18} /><span><b>{living}</b>/{players.length} alive</span></span>
           <span className="b-stats"><Gavel size={18} /><span><b>{threshold}</b> to execute</span></span>
@@ -197,7 +197,7 @@ export function DayPhase() {
 
         {active && nominee && nominator ? (
           <>
-            <div className="grid grid-cols-2 gap-4 max-[620px]:grid-cols-1">
+            <div className="b-votegrid grid grid-cols-2 gap-4 max-[620px]:grid-cols-1">
               <div className="b-vcount">
                 <span className="b-eyebrow">{nominator.name} <ArrowRight size={15} /> {nominee.name}</span>
                 <div className="b-vcnum"><span>{yes}</span><small>of {threshold} needed</small></div>

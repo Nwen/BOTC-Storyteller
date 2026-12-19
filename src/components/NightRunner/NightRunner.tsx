@@ -173,7 +173,7 @@ export function NightRunner() {
   const awake = players.filter((p) => awakeIds.has(p.id))
 
   return (
-    <div className="h-full grid grid-rows-[auto_minmax(0,1fr)_auto_auto]">
+    <div className="b-night h-full grid grid-rows-[auto_minmax(0,1fr)_auto_auto]">
       {/* Steps */}
       <div className="b-strip" ref={stripRef} aria-label={`${phaseLabel("night", day)}: steps`}>
         {steps.map((s, i) => {
