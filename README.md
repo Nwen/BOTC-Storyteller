@@ -192,6 +192,12 @@ The **Log** tab lets you export the event log as a plain-text file.
 `roles.json` is vendored from [bra1n/townsquare](https://github.com/bra1n/townsquare)
 (MIT licence; night-reminder text by Ben Finney); role editions are synced with
 the official [roles.json](https://release.botc.app/resources/data/roles.json).
+The 27 newer Carousel characters that townsquare lacks (Steward, Knight, Kazali,
+Lord of Typhon…) come from the official data in
+[botc-release](https://github.com/ThePandemoniumInstitute/botc-release/tree/main/resources/data),
+without the official app's `:reminder:` placeholders. `firstNight` / `otherNight`
+are each character's position in the official `nightsheet.json` (Dusk is 0;
+Minion info, Demon info and Dawn keep their own slots).
 The official French translation (`fr-off`) comes from the
 [French wiki](https://bambipotato.github.io/botc-fr-bambi/).
 

@@ -188,8 +188,8 @@ export function CharacterLibrary() {
                     <p className="text-xs text-gray-400 mt-0.5 leading-snug">{role.displayAbility}</p>
                     {role.displayReminders.length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-1">
-                        {role.displayReminders.map((r) => (
-                          <span key={r} className="text-xs bg-gray-800 text-gray-300 rounded-full px-2 py-0.5 border border-gray-600">{r}</span>
+                        {role.displayReminders.map((r, i) => (
+                          <span key={`${i}-${r}`} className="text-xs bg-gray-800 text-gray-300 rounded-full px-2 py-0.5 border border-gray-600">{r}</span>
                         ))}
                       </div>
                     )}
