@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { ArrowRight, ChevronDown, ChevronUp, Eye, Plus, X } from 'lucide-react'
 import { useInfoStore } from '@/store/infoStore'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useGameStore } from '@/store/gameStore'
@@ -39,6 +40,10 @@ export function InfoComposer() {
   const demonPlayerId = useDemonPlayerId()
   const minionPlayerIds = useMinionPlayerIds()
   const [charPickerIndex, setCharPickerIndex] = useState<number | null>(null)
+  /** Who the info is for: shown on the card (« For Lucie ») and in the log */
+  const [recipientId, setRecipientId] = useState<string | null>(null)
+  const recipient = players.find((p) => p.id === recipientId)
+  const seated = useMemo(() => [...players].sort((a, b) => a.seatIndex - b.seatIndex), [players])
   const takenRoleIds = useMemo(
     () => new Set(players.flatMap((p) => (p.roleId ? [p.roleId] : []))),
     [players],
@@ -92,10 +97,11 @@ export function InfoComposer() {
 
   const handleShowToPlayer = () => {
     if (draft.length === 0) return
-    startPresentation()
+    startPresentation(recipient ? `For ${recipient.name}` : null)
     const roleName = (id: string) => allRoles.find((r) => r.id === id)?.name ?? id
     const templatePart = currentTemplateLabel ? `[${currentTemplateLabel}] ` : ''
-    addLogEntry('info_reveal', `Showed info: ${templatePart}${compositionToLogText(draft, players, roleName)}`)
+    const toPart = recipient ? ` to ${recipient.name}` : ''
+    addLogEntry('info_reveal', `Showed info${toPart}: ${templatePart}${compositionToLogText(draft, players, roleName)}`)
   }
 
   return (
@@ -104,13 +110,32 @@ export function InfoComposer() {
         <div className="flex-1 flex flex-col lg:flex-row divide-y lg:divide-y-0 lg:divide-x divide-gray-700 overflow-hidden">
 
           {/* ── Left: composer ── */}
-          <div className="flex-1 scrollable p-4 space-y-5 min-w-0">
+          <div className="flex-1 scrollable px-[var(--edge)] py-4 space-y-5 min-w-0">
+
+            {/* Recipient */}
+            {seated.length > 0 && (
+              <div>
+                <span className="b-eyebrow mb-2">For</span>
+                <div className="flex flex-wrap gap-2">
+                  {seated.map((p) => (
+                    <button
+                      key={p.id}
+                      className="b-chip pick"
+                      aria-pressed={p.id === recipientId}
+                      onClick={() => setRecipientId(p.id === recipientId ? null : p.id)}
+                    >
+                      <b>{p.seatIndex + 1}</b><span>{p.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Template loader */}
             <div>
-              <label className="text-sm text-gray-400 mb-2 block">
-                Load template{currentTemplateLabel && <span className="text-blue-400 ml-1">— {currentTemplateLabel}</span>}
-              </label>
+              <span className="b-eyebrow mb-2">
+                Template{currentTemplateLabel && <span className="text-gray-300 normal-case tracking-normal font-semibold">· {currentTemplateLabel}</span>}
+              </span>
               <div className="flex flex-wrap gap-2">
                 {shownTemplates.map((t) => {
                   const label = resolveTemplateLabel(t, locales, activeLocale)
@@ -119,10 +144,11 @@ export function InfoComposer() {
                     <button
                       key={t.id}
                       onClick={() => handleLoadTemplate(t.id)}
-                      className={`flex items-center gap-2 pl-1.5 pr-3 py-1.5 min-h-[44px] rounded-lg text-sm border transition-colors ${
+                      aria-pressed={t.id === templateId}
+                      className={`flex items-center gap-2 pl-1.5 pr-3 py-1.5 min-h-[44px] rounded-lg text-[14px] border transition-colors ${
                         t.id === templateId
-                          ? 'bg-blue-800 border-blue-600 text-blue-200'
-                          : 'bg-gray-800 border-gray-700 hover:bg-gray-700'
+                          ? 'bg-[#2a2420] border-yellow-500 text-yellow-200'
+                          : 'bg-gray-900 border-gray-600 hover:border-yellow-600'
                       }`}
                     >
                       {iconRole && <CharacterIcon role={iconRole} size={32} className="shrink-0" />}
@@ -135,25 +161,27 @@ export function InfoComposer() {
 
             {/* Atom list */}
             <div>
-              <label className="text-sm text-gray-400 mb-2 block">Atoms</label>
+              <span className="b-eyebrow mb-2">What the player sees</span>
               {draft.length === 0 && (
                 <p className="text-sm text-gray-600 italic py-2">No atoms yet — load a template or add below.</p>
               )}
               <div className="space-y-2">
                 {draft.map((atom, i) => (
-                  <div key={i} className="flex items-center gap-2 bg-gray-800 rounded-lg p-2">
+                  <div key={i} className="flex items-center gap-2 bg-gray-900 border border-gray-700 rounded-lg p-2">
                     {/* Reorder */}
                     <div className="flex flex-col gap-1 shrink-0">
                       <button
                         onClick={() => moveAtom(i, Math.max(0, i - 1))}
                         disabled={i === 0}
-                        className="w-10 h-8 rounded-sm bg-gray-700/60 text-gray-400 hover:text-white disabled:opacity-30 text-sm leading-none"
-                      >▲</button>
+                        aria-label="Move up"
+                        className="w-10 h-8 grid place-items-center rounded-md bg-gray-800 text-gray-300 hover:text-white disabled:opacity-30"
+                      ><ChevronUp size={18} /></button>
                       <button
                         onClick={() => moveAtom(i, Math.min(draft.length - 1, i + 1))}
                         disabled={i === draft.length - 1}
-                        className="w-10 h-8 rounded-sm bg-gray-700/60 text-gray-400 hover:text-white disabled:opacity-30 text-sm leading-none"
-                      >▼</button>
+                        aria-label="Move down"
+                        className="w-10 h-8 grid place-items-center rounded-md bg-gray-800 text-gray-300 hover:text-white disabled:opacity-30"
+                      ><ChevronDown size={18} /></button>
                     </div>
 
                     {/* Editor */}
@@ -174,9 +202,10 @@ export function InfoComposer() {
                     {/* Remove */}
                     <button
                       onClick={() => removeAtom(i)}
-                      className="w-11 h-11 rounded-full text-gray-500 hover:text-red-400 hover:bg-gray-700 shrink-0 text-lg"
-                      title="Remove atom"
-                    >✕</button>
+                      className="b-close shrink-0 hover:!text-orange-400"
+                      title="Remove"
+                      aria-label="Remove"
+                    ><X size={20} /></button>
                   </div>
                 ))}
               </div>
@@ -184,15 +213,15 @@ export function InfoComposer() {
 
             {/* Add atom buttons */}
             <div>
-              <label className="text-sm text-gray-400 mb-2 block">Add atom</label>
+              <span className="b-eyebrow mb-2">Add</span>
               <div className="flex flex-wrap gap-2">
                 {ADD_ATOM_DEFS.map(({ label, atom }) => (
                   <button
                     key={label}
                     onClick={() => addAtom(atom)}
-                    className="px-4 py-2 min-h-[44px] rounded-lg text-sm bg-gray-800 border border-gray-700 hover:bg-gray-700"
+                    className="b-btn dashed"
                   >
-                    + {label}
+                    <Plus size={16} />{label}
                   </button>
                 ))}
               </div>
@@ -200,9 +229,9 @@ export function InfoComposer() {
           </div>
 
           {/* ── Right: preview ── */}
-          <div className="lg:w-80 p-4 shrink-0">
-            <label className="text-sm text-gray-400 mb-2 block">Preview</label>
-            <div className="bg-gray-950 rounded-lg p-3 space-y-3 min-h-[120px] flex flex-col items-center justify-center">
+          <div className="lg:w-80 px-[var(--edge)] py-4 shrink-0">
+            <span className="b-eyebrow mb-2">Preview</span>
+            <div className="bg-gray-950 border border-[#6d5a3e] rounded-xl p-4 space-y-3 min-h-[120px] flex flex-col items-center justify-center">
               {draft.length === 0
                 ? <p className="text-sm text-gray-600 italic">Empty composition</p>
                 : draft.map((a, i) => <AtomRenderer key={i} atom={a} size="preview" />)
@@ -212,19 +241,12 @@ export function InfoComposer() {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-4 py-3 border-t border-gray-700 shrink-0">
-          <button
-            onClick={closeComposer}
-            className="px-5 py-3 min-h-[48px] rounded-lg bg-gray-800 hover:bg-gray-700 text-base"
-          >
-            Clear
+        <div className="b-navbar justify-between shrink-0">
+          <button onClick={closeComposer} className="b-btn ghost">
+            <X size={18} />Clear
           </button>
-          <button
-            onClick={handleShowToPlayer}
-            disabled={draft.length === 0}
-            className="px-6 py-3 min-h-[48px] rounded-lg bg-blue-700 hover:bg-blue-600 text-base font-medium disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            Show to player →
+          <button onClick={handleShowToPlayer} disabled={draft.length === 0} className="b-btn primary grow max-w-[420px]">
+            <Eye size={19} />{recipient ? `Show to ${recipient.name}` : 'Show to the player'}<ArrowRight size={19} />
           </button>
         </div>
       </div>
@@ -269,7 +291,7 @@ function AtomEditor({ atom, onChange, onPickCharacter, players, statementKeys, a
         <select
           value={atom.key}
           onChange={(e) => onChange({ ...atom, key: e.target.value })}
-          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 min-h-[44px] text-base outline-hidden focus:border-blue-500"
+          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 min-h-[44px] text-base outline-hidden focus:border-yellow-400"
         >
           {statementKeys.map(({ key, label }) => (
             <option key={key} value={key}>{label}</option>
@@ -282,7 +304,7 @@ function AtomEditor({ atom, onChange, onPickCharacter, players, statementKeys, a
         <select
           value={atom.playerId ?? ''}
           onChange={(e) => onChange({ ...atom, playerId: e.target.value || null })}
-          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 min-h-[44px] text-base outline-hidden focus:border-blue-500"
+          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 min-h-[44px] text-base outline-hidden focus:border-yellow-400"
         >
           <option value="">— pick player —</option>
           {players.map((p) => {
@@ -319,7 +341,7 @@ function AtomEditor({ atom, onChange, onPickCharacter, players, statementKeys, a
             const v = e.target.value
             onChange({ kind: 'team', value: v ? v as TeamValue : null })
           }}
-          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 min-h-[44px] text-base outline-hidden focus:border-blue-500"
+          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 min-h-[44px] text-base outline-hidden focus:border-yellow-400"
         >
           <option value="">— pick team —</option>
           {TEAM_OPTIONS.map((v) => (
@@ -373,7 +395,7 @@ function AtomEditor({ atom, onChange, onPickCharacter, players, statementKeys, a
           value={atom.text}
           onChange={(e) => onChange({ ...atom, text: e.target.value })}
           placeholder="Free text…"
-          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 min-h-[44px] text-base outline-hidden focus:border-blue-500"
+          className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 min-h-[44px] text-base outline-hidden focus:border-yellow-400"
           style={{ userSelect: 'text' }}
         />
       )

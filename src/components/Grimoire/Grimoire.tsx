@@ -1,13 +1,46 @@
-import { useState, useRef } from 'react'
+import { useRef, useState } from 'react'
+import { Dices, Hand, UserPlus, Users } from 'lucide-react'
 import { useGameStore } from '@/store/gameStore'
+import { useUiStore } from '@/store/uiStore'
 import type { LoadedScript, Player } from '@/types'
 import { TownSquare } from './TownSquare'
-import { StorytellerRoles } from './StorytellerRoles'
+import { PlayerDetail } from './PlayerDetail'
 
 export function Grimoire() {
+  const players = useGameStore((s) => s.players)
+  const selectedId = useUiStore((s) => s.selectedPlayerId)
+  const selectPlayer = useUiStore((s) => s.selectPlayer)
+  const selected = players.find((p) => p.id === selectedId) ?? null
+
+  return (
+    <div className="b-split h-full flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 min-w-0">
+        {players.length === 0 ? (
+          <div className="b-arena grid place-items-center text-center">
+            <div className="flex flex-col items-center gap-3 text-gray-400">
+              <Users size={52} strokeWidth={1.3} className="text-yellow-400" />
+              <p className="font-display text-[30px] text-gray-100">No players yet</p>
+              <p>Add the players below, in seating order.</p>
+            </div>
+          </div>
+        ) : (
+          <TownSquare players={players} />
+        )}
+      </div>
+
+      {selected ? (
+        <PlayerDetail key={selected.id} player={selected} onClose={() => selectPlayer(null)} />
+      ) : (
+        <GrimoireDock />
+      )}
+    </div>
+  )
+}
+
+/** Under the clock face when no seat is open: add players, deal characters */
+function GrimoireDock() {
   const { players, phase, script, addPlayer, randomizeRoles } = useGameStore()
   const [newName, setNewName] = useState('')
-  const [hidden, setHidden] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const handleAdd = () => {
@@ -18,82 +51,32 @@ export function Grimoire() {
     inputRef.current?.focus()
   }
 
-  const alive = players.filter((p) => p.isAlive).length
-  const dead = players.length - alive
-
   return (
-    <div className="h-full flex flex-col overflow-hidden">
-      {/* Header */}
-      <div className="px-4 py-3 border-b border-gray-800 shrink-0">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-bold">Grimoire</h2>
-            <p className="text-sm text-gray-500">
-              {players.length} players — {alive} alive
-              {dead > 0 && <span className="text-gray-600">, {dead} dead</span>}
-            </p>
-          </div>
-
-          <div className="flex gap-2 items-center">
-            <span className="text-xs text-gray-600 hidden sm:block">
-              Tap a token to select · Long-press to drag
-            </span>
-
-            {/* Random role assignment — setup only */}
-            {phase === 'setup' && (
-              <RandomButton players={players} script={script} onRandom={randomizeRoles} />
-            )}
-
-            {/* Hide / show toggle */}
-            <button
-              onClick={() => setHidden((h) => !h)}
-              className={`px-3 py-2 rounded text-sm font-medium min-h-[44px] border transition-colors ${
-                hidden
-                  ? 'bg-yellow-800 border-yellow-600 text-yellow-200 hover:bg-yellow-700'
-                  : 'bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700'
-              }`}
-              title={hidden ? 'Show roles & alignment' : 'Hide roles & alignment'}
-            >
-              {hidden ? '👁 Show' : '🙈 Hide'}
-            </button>
-
-            <input
-              ref={inputRef}
-              type="text"
-              placeholder="Player name…"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') handleAdd() }}
-              className="bg-gray-800 rounded-sm px-3 py-2 text-sm outline-hidden border border-gray-700 focus:border-blue-500 w-36"
-              style={{ userSelect: 'text' }}
-            />
-            <button
-              onClick={handleAdd}
-              className="px-4 py-2 rounded-sm bg-blue-700 hover:bg-blue-600 text-sm font-medium min-h-[44px]"
-            >
-              + Add
-            </button>
-          </div>
-        </div>
+    <section className="b-dock">
+      <div className="flex flex-wrap items-center gap-3">
+        <form className="flex gap-2 grow min-w-[260px]" onSubmit={(e) => { e.preventDefault(); handleAdd() }}>
+          <input
+            ref={inputRef}
+            type="text"
+            placeholder="Player name…"
+            aria-label="New player name"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            className="grow min-w-0 rounded-lg bg-gray-950 border border-gray-600 px-3 min-h-[46px] text-[15px] outline-none focus:border-yellow-400"
+          />
+          <button type="submit" className="b-btn next" disabled={!newName.trim()}>
+            <UserPlus size={19} />Add
+          </button>
+        </form>
+        {phase === 'setup' && <RandomButton players={players} script={script} onRandom={randomizeRoles} />}
       </div>
-
-      <StorytellerRoles />
-
-      {/* Town square */}
-      <div className="flex-1 overflow-hidden">
-        {players.length === 0 ? (
-          <div className="flex items-center justify-center h-full text-center">
-            <div className="text-gray-500">
-              <p className="text-5xl mb-4">🏰</p>
-              <p className="text-lg">No players yet.</p>
-              <p className="text-sm mt-1">Add players above to begin.</p>
-            </div>
-          </div>
-        ) : (
-          <TownSquare players={players} hidden={hidden} />
-        )}
-      </div>
-    </div>
+      {players.length > 0 && (
+        <p className="b-sub text-[14px] flex items-center gap-2">
+          <Hand size={16} className="text-yellow-400 shrink-0" />
+          Tap a seat to open its sheet. Press and hold a seat, then drop it on another one to swap them.
+        </p>
+      )}
+    </section>
   )
 }
 
@@ -108,13 +91,8 @@ function RandomButton({ players, script, onRandom }: Readonly<{
   else if (players.length < 5) title = 'Need at least 5 players'
 
   return (
-    <button
-      onClick={onRandom}
-      disabled={!canRandom}
-      className="px-3 py-2 rounded-sm text-sm font-medium min-h-[44px] border bg-purple-900 border-purple-700 text-purple-200 hover:bg-purple-800 disabled:opacity-40 disabled:cursor-not-allowed"
-      title={title}
-    >
-      🎲 Random
+    <button onClick={onRandom} disabled={!canRandom} className="b-btn outline" title={title}>
+      <Dices size={19} />Deal at random
     </button>
   )
 }

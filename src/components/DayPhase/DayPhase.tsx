@@ -1,269 +1,289 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { ArrowRight, Gavel, Hand, ShieldOff, Sun, Undo2, Users, X } from 'lucide-react'
 import { useGameStore } from '@/store/gameStore'
-import { canNominate, countYesVotes, executionThreshold, eligibleVoters } from '@/lib/voteLogic'
-import { phaseLabel } from '@/lib/phaseLabel'
+import {
+  canNominate, countYesVotes, eligibleVoters, executionThreshold, resolveNomination as suggestOutcome,
+} from '@/lib/voteLogic'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { ClockRing, Seat } from '@/components/Grimoire/Seat'
 import type { Nomination, Player, VoteChoice } from '@/types'
 
+/** Voters in voting order: clockwise from the seat after the nominee, ending with the nominee */
+function votingOrder(players: Player[], nominee: Player | undefined): Player[] {
+  const eligible = new Set(eligibleVoters(players).map((p) => p.id))
+  const start = nominee ? players.indexOf(nominee) + 1 : 0
+  return players.map((_, k) => players[(start + k) % players.length]!).filter((p) => eligible.has(p.id))
+}
+
 export function DayPhase() {
-  const {
-    players, nominations, day, phase,
-    addNomination, advancePhase,
-  } = useGameStore()
+  const { players, nominations, phase, addNomination, recordVote, resolveNomination } = useGameStore()
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const [nominatorId, setNominatorId] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [confirmExecute, setConfirmExecute] = useState(false)
 
-  const [nominatorId, setNominatorId] = useState('')
-  const [nomineeId, setNomineeId] = useState('')
-  const [nomError, setNomError] = useState<string | null>(null)
-  const [activeNomId, setActiveNomId] = useState<string | null>(null)
-
-  const threshold = executionThreshold(players)
-  const livingCount = players.filter((p) => p.isAlive).length
   const canVote = phase === 'day' || phase === 'dusk'
+  const threshold = executionThreshold(players)
+  const living = players.filter((p) => p.isAlive).length
+  const executedToday = nominations.find((n) => n.executed)
+  const executedPlayer = executedToday ? players.find((p) => p.id === executedToday.nomineeId) : undefined
 
-  const submitNomination = () => {
-    setNomError(null)
-    if (!nominatorId || !nomineeId) { setNomError('Select both players.'); return }
-    if (nominatorId === nomineeId) { setNomError('A player cannot nominate themselves.'); return }
-    const check = canNominate(nominatorId, nomineeId, nominations)
-    if (!check.allowed) { setNomError(check.reason ?? 'Cannot nominate.'); return }
-    addNomination(nominatorId, nomineeId)
-    setNominatorId('')
-    setNomineeId('')
+  const active = nominations.find((n) => n.id === activeId && !n.isResolved) ?? null
+  const nominee = active ? players.find((p) => p.id === active.nomineeId) : undefined
+  const nominator = active ? players.find((p) => p.id === active.nominatorId) : undefined
+  const order = useMemo(() => (active ? votingOrder(players, nominee) : []), [active, players, nominee])
+  const choiceOf = (id: string): VoteChoice => (active?.votes[id] as VoteChoice | undefined) ?? null
+  const current = order.find((p) => choiceOf(p.id) === null) ?? null
+  const yes = active ? countYesVotes(active, players) : 0
+
+  /** Clockwise angle of the hand, unwrapped past the nominee so it never swings back */
+  const handDeg = (() => {
+    if (!active || !current || !nominee) return null
+    const n = players.length
+    const from = players.indexOf(nominee)
+    let at = players.indexOf(current)
+    if (at <= from) at += n
+    return -90 + (360 * at) / n
+  })()
+
+  const tapSeat = (p: Player) => {
+    setError(null)
+    if (active) {
+      if (!order.includes(p)) return setError(`${p.name} has no vote left.`)
+      const now = choiceOf(p.id)
+      recordVote(active.id, p.id, now === null ? 'yes' : now === 'yes' ? 'no' : null)
+      return
+    }
+    if (!canVote) return setError('Nominations open during the day.')
+    if (executedToday) return setError('There was an execution today: the day can end.')
+    if (!nominatorId) {
+      if (!p.isAlive) return setError('Dead players cannot nominate.')
+      if (nominations.some((n) => n.nominatorId === p.id)) return setError(`${p.name} has already nominated today.`)
+      setNominatorId(p.id)
+      return
+    }
+    if (p.id === nominatorId) { setNominatorId(null); return }
+    const check = canNominate(nominatorId, p.id, nominations)
+    if (!check.allowed) return setError(check.reason ?? 'Cannot nominate.')
+    addNomination(nominatorId, p.id)
+    const all = useGameStore.getState().nominations
+    const added = all[all.length - 1]
+    setNominatorId(null)
+    if (added) setActiveId(added.id)
   }
 
-  const activeNom = nominations.find((n) => n.id === activeNomId) ?? null
+  const vote = (choice: 'yes' | 'no') => {
+    if (active && current) recordVote(active.id, current.id, choice)
+  }
 
-  return (
-    <div className="h-full flex flex-col">
-      <div className="p-4 border-b border-gray-800 shrink-0">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-bold">{phaseLabel(phase, day)}</h2>
-            <p className="text-sm text-gray-500">
-              Threshold: {threshold} votes ({livingCount} living)
-            </p>
-          </div>
-          <button
-            onClick={advancePhase}
-            className="px-4 py-2 rounded-sm bg-indigo-700 hover:bg-indigo-600 text-sm font-medium min-h-[44px]"
-          >
-            Advance Phase →
-          </button>
+  /** Back: clear the last vote given, in voting order */
+  const undo = () => {
+    if (!active) return
+    const last = [...order].reverse().find((p) => choiceOf(p.id) !== null)
+    if (last) recordVote(active.id, last.id, null)
+  }
+
+  const finish = (executed: boolean) => {
+    if (!active) return
+    resolveNomination(active.id, executed)
+    setActiveId(null)
+    setConfirmExecute(false)
+  }
+
+  if (players.length === 0) {
+    return (
+      <div className="h-full grid place-items-center text-center text-gray-400">
+        <div className="flex flex-col items-center gap-3">
+          <Sun size={52} strokeWidth={1.3} className="text-yellow-400" />
+          <p className="font-display text-[30px] text-gray-100">No players yet</p>
+          <p>Seat the players in the Grimoire first.</p>
         </div>
       </div>
+    )
+  }
 
-      <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
-        {/* Nomination form + list */}
-        <div className="md:w-72 border-b md:border-b-0 md:border-r border-gray-800 flex flex-col">
-          <div className="p-4 space-y-3 border-b border-gray-700">
-            <p className="text-sm font-medium text-gray-300">New Nomination</p>
-            {!canVote && (
-              <p className="text-xs text-yellow-600">Nominations only available during Day and Dusk phases.</p>
-            )}
-            <PlayerSelect
-              label="Nominator"
-              players={players}
-              value={nominatorId}
-              onChange={setNominatorId}
-              disabledIds={nominations.map((n) => n.nominatorId)}
-              disabled={!canVote}
-            />
-            <PlayerSelect
-              label="Nominee"
-              players={players}
-              value={nomineeId}
-              onChange={setNomineeId}
-              disabledIds={nominations.map((n) => n.nomineeId)}
-              disabled={!canVote}
-            />
-            {nomError && <p className="text-xs text-red-400">{nomError}</p>}
-            <button
-              onClick={submitNomination}
-              disabled={!canVote}
-              className="w-full py-2.5 rounded-sm bg-blue-700 hover:bg-blue-600 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              Nominate
-            </button>
-          </div>
+  const pendingNominator = players.find((p) => p.id === nominatorId)
+  const outcome = active ? suggestOutcome(active, nominations, players) : null
+  const up = handDeg !== null && Math.sin((handDeg * Math.PI) / 180) > 0.2
 
-          <div className="flex-1 scrollable p-4 space-y-2">
-            <p className="text-xs text-gray-500 uppercase tracking-wide">Nominations today</p>
-            {nominations.length === 0 && (
-              <p className="text-sm text-gray-600">None yet.</p>
-            )}
-            {nominations.map((nom) => {
-              const nominator = players.find((p) => p.id === nom.nominatorId)
-              const nominee = players.find((p) => p.id === nom.nomineeId)
-              const yes = countYesVotes(nom, players)
-              return (
-                <button
-                  key={nom.id}
-                  onClick={() => setActiveNomId(activeNomId === nom.id ? null : nom.id)}
-                  className={`w-full rounded-lg px-3 py-2 text-left transition-colors text-sm ${
-                    activeNomId === nom.id
-                      ? 'bg-blue-800 border border-blue-600'
-                      : nom.isResolved
-                      ? 'bg-gray-800/50 opacity-70'
-                      : 'bg-gray-800 hover:bg-gray-700'
-                  }`}
-                >
-                  <div className="font-medium">
-                    {nominator?.name ?? '?'} → {nominee?.name ?? '?'}
-                  </div>
-                  <div className="text-xs text-gray-400 mt-0.5">
-                    {yes} votes
-                    {nom.isResolved && (nom.executed ? ' — EXECUTED' : ' — not executed')}
-                  </div>
-                </button>
-              )
-            })}
-          </div>
+  return (
+    <div className="b-split h-full flex flex-col overflow-hidden">
+      <div className={`b-arena flex-1 min-h-0 min-w-0 ${players.length >= 13 ? 'crowd' : ''}`}>
+        <div className="b-corner right flex flex-col items-end">
+          <span className="b-stats"><Users size={18} /><span><b>{living}</b>/{players.length} alive</span></span>
+          <span className="b-stats"><Gavel size={18} /><span><b>{threshold}</b> to execute</span></span>
         </div>
 
-        {/* Voting panel */}
-        <div className="flex-1 scrollable p-4">
-          {activeNom ? (
-            <VotingPanel nomination={activeNom} players={players} threshold={threshold} />
+        <ClockRing n={players.length}>
+          {handDeg !== null && (
+            <>
+              <i className="b-hand" style={{ '--deg': `${handDeg}deg` } as React.CSSProperties} />
+              <i className="b-pivot" />
+            </>
+          )}
+          {players.map((p, i) => {
+            const choice = choiceOf(p.id)
+            const voter = order.includes(p)
+            let cls = ''
+            let label: React.ReactNode
+            let labelCls = ''
+            if (active) {
+              if (p.id === active.nomineeId) cls = 'nominee'
+              else if (p.id === active.nominatorId) cls = 'nominator'
+              if (current?.id === p.id) cls += ' turn'
+              if (!voter) { label = 'No vote'; labelCls = 'vtag-muted' }
+              else if (choice === 'yes') { label = 'Hand up'; labelCls = 'vtag-yes' }
+              else if (choice === 'no') { label = 'No'; labelCls = 'vtag-no' }
+              else if (current?.id === p.id) { label = 'To vote'; labelCls = 'vtag-now' }
+              else if (!p.isAlive) { label = 'Ghost vote'; labelCls = 'vtag-muted' }
+              else label = null
+              if (p.id === active.nomineeId && choice === null) { label = 'Nominee'; labelCls = 'vtag-nom' }
+            } else {
+              if (p.id === nominatorId) cls = 'nominator'
+              const wasNominated = nominations.some((n) => n.nomineeId === p.id)
+              const hasNominated = nominations.some((n) => n.nominatorId === p.id)
+              if (wasNominated) { label = 'Nominated'; labelCls = 'vtag-nom' }
+              else if (hasNominated) { label = 'Has nominated'; labelCls = 'vtag-muted' }
+            }
+            return (
+              <Seat
+                key={p.id}
+                player={p}
+                index={i}
+                count={players.length}
+                className={cls}
+                label={label}
+                labelClassName={labelCls}
+                showReminders={false}
+                onClick={() => tapSeat(p)}
+                overlay={
+                  active && choice ? (
+                    <span className={`b-vbadge ${choice}`}>{choice === 'yes' ? <Hand size={16} /> : <X size={16} />}</span>
+                  ) : undefined
+                }
+              />
+            )
+          })}
+        </ClockRing>
+
+        <div className={`b-hub day ${up ? 'up' : ''}`}>
+          {active && nominee ? (
+            <>
+              <span className="b-eyebrow">Vote on {nominee.name}</span>
+              <small>
+                {current ? <><b className="text-gray-50">{current.name}</b> votes</> : 'Everyone has voted'}
+              </small>
+            </>
+          ) : executedPlayer ? (
+            <>
+              <span className="b-eyebrow">Execution done</span>
+              <small>The day can end: move on to dusk with the phase button.</small>
+            </>
           ) : (
-            <div className="flex items-center justify-center h-full text-gray-500">
-              <p>Select a nomination to run the vote.</p>
-            </div>
+            <>
+              <span className="b-eyebrow">Nominations</span>
+              <small>
+                {!canVote ? 'Nominations open during the day.'
+                  : pendingNominator ? <>Who does <b className="text-gray-50">{pendingNominator.name}</b> nominate?</>
+                  : 'Tap who nominates, then who is nominated.'}
+              </small>
+            </>
           )}
         </div>
       </div>
-    </div>
-  )
-}
 
-function PlayerSelect({
-  label, players, value, onChange, disabledIds = [], disabled = false,
-}: {
-  label: string
-  players: Player[]
-  value: string
-  onChange: (id: string) => void
-  disabledIds?: string[]
-  disabled?: boolean
-}) {
-  return (
-    <div>
-      <label className="text-xs text-gray-500 mb-1 block">{label}</label>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
-        className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm border border-gray-700 outline-hidden disabled:opacity-40"
-      >
-        <option value="">— Select —</option>
-        {players.map((p) => (
-          <option key={p.id} value={p.id} disabled={disabledIds.includes(p.id)}>
-            {p.name} {disabledIds.includes(p.id) ? '(used)' : ''}
-          </option>
-        ))}
-      </select>
-    </div>
-  )
-}
+      <section className="b-dock">
+        {error && <p className="text-orange-400 text-[14.5px]" role="alert">{error}</p>}
 
-function VotingPanel({
-  nomination, players, threshold,
-}: {
-  nomination: Nomination
-  players: Player[]
-  threshold: number
-}) {
-  const { recordVote, resolveNomination } = useGameStore()
-  const nominator = players.find((p) => p.id === nomination.nominatorId)
-  const nominee = players.find((p) => p.id === nomination.nomineeId)
-  const eligible = eligibleVoters(players)
-  const yes = countYesVotes(nomination, players)
-  const meetsThreshold = yes >= threshold
-
-  const choiceFor = (playerId: string): VoteChoice =>
-    (nomination.votes[playerId] as VoteChoice | undefined) ?? null
-
-  const cycleVote = (playerId: string) => {
-    if (nomination.isResolved) return
-    const current = choiceFor(playerId)
-    const next: VoteChoice = current === null ? 'yes' : current === 'yes' ? 'no' : null
-    recordVote(nomination.id, playerId, next)
-  }
-
-  return (
-    <div className="space-y-4 max-w-lg">
-      <div>
-        <h3 className="text-lg font-semibold">
-          {nominator?.name ?? '?'} nominated {nominee?.name ?? '?'}
-        </h3>
-        <p className="text-sm text-gray-400">
-          {yes} / {threshold} votes needed
-          <span className={`ml-2 font-medium ${meetsThreshold ? 'text-green-400' : 'text-gray-500'}`}>
-            {meetsThreshold ? '✓ Meets threshold' : '✗ Below threshold'}
-          </span>
-        </p>
-      </div>
-
-      {/* Vote tracker */}
-      <div className="space-y-1">
-        {eligible.map((player) => {
-          const choice = choiceFor(player.id)
-          return (
-            <button
-              key={player.id}
-              onClick={() => cycleVote(player.id)}
-              disabled={nomination.isResolved}
-              className={`w-full flex items-center gap-3 rounded-lg px-4 py-3 text-left transition-colors ${
-                choice === 'yes'
-                  ? 'bg-green-900 border border-green-700'
-                  : choice === 'no'
-                  ? 'bg-team-demon border border-red-900'
-                  : 'bg-gray-800 hover:bg-gray-700'
-              } ${nomination.isResolved ? 'cursor-default' : ''}`}
-            >
-              <span className={`w-8 h-8 rounded-full border flex items-center justify-center text-sm shrink-0 ${
-                choice === 'yes' ? 'bg-green-700 border-green-500 text-white' :
-                choice === 'no' ? 'bg-red-900 border-red-700 text-gray-300' :
-                'border-gray-600 text-gray-500'
-              }`}>
-                {choice === 'yes' ? '✓' : choice === 'no' ? '✗' : '—'}
-              </span>
-              <div>
-                <span className="text-sm font-medium">{player.name}</span>
-                {!player.isAlive && (
-                  <span className="text-xs text-gray-500 ml-2">
-                    👻 {player.ghostVoteAvailable ? 'ghost vote' : 'spent'}
-                  </span>
-                )}
+        {active && nominee && nominator ? (
+          <>
+            <div className="b-votegrid grid grid-cols-2 gap-4 max-[620px]:grid-cols-1">
+              <div className="b-vcount">
+                <span className="b-eyebrow">{nominator.name} <ArrowRight size={15} /> {nominee.name}</span>
+                <div className="b-vcnum"><span>{yes}</span><small>of {threshold} needed</small></div>
+                <div className="b-bars" aria-hidden="true">
+                  {Array.from({ length: Math.max(threshold, yes) }, (_, k) => <i key={k} className={k < yes ? 'on' : ''} />)}
+                </div>
+                {outcome && <small className="b-sub text-[13.5px]">{outcome.reason}</small>}
               </div>
-            </button>
-          )
-        })}
-      </div>
+              <div className="flex flex-col gap-2.5">
+                <span className="b-eyebrow">{current ? `${current.name}${current.isAlive ? '' : ' (ghost vote)'}` : 'All votes in'}</span>
+                <div className="b-seg big" role="group" aria-label="Vote">
+                  <button onClick={() => vote('yes')} disabled={!current}><Hand size={20} />Hand up</button>
+                  <button onClick={() => vote('no')} disabled={!current}><X size={20} />No</button>
+                </div>
+                <div className="flex gap-2">
+                  <button className="b-btn ghost small" onClick={undo}><Undo2 size={17} />Back</button>
+                  <button className="b-btn ghost small" onClick={() => setActiveId(null)}>Leave the vote open</button>
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-2.5">
+              <button
+                className="b-btn primary grow"
+                onClick={() => setConfirmExecute(true)}
+                disabled={!!executedToday}
+                title={executedToday ? 'Only one execution per day' : undefined}
+              >
+                <Gavel size={19} />Execute {nominee.name}
+              </button>
+              <button className="b-btn grow" onClick={() => finish(false)}>
+                <ShieldOff size={19} />No execution
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="b-eyebrow mr-1">Today</span>
+              {nominations.length === 0 && <span className="b-sub text-[14.5px]">No nomination yet.</span>}
+              {nominations.map((nom) => (
+                <NominationChip key={nom.id} nomination={nom} players={players} onOpen={() => { setError(null); setActiveId(nom.id) }} />
+              ))}
+              {pendingNominator && (
+                <button className="b-btn ghost small ml-auto" onClick={() => setNominatorId(null)}>
+                  <X size={16} />Cancel
+                </button>
+              )}
+            </div>
+            {executedPlayer && (
+              <p className="b-sub text-[14.5px]">
+                Executed: <b className="text-gray-50">{executedPlayer.name}</b>. Only one execution per day.
+              </p>
+            )}
+          </>
+        )}
+      </section>
 
-      {/* Resolve */}
-      {!nomination.isResolved && (
-        <div className="flex gap-2 pt-2">
-          <button
-            onClick={() => resolveNomination(nomination.id, true)}
-            className="flex-1 py-3 rounded-sm bg-red-700 hover:bg-red-600 text-sm font-medium"
-          >
-            Execute
-          </button>
-          <button
-            onClick={() => resolveNomination(nomination.id, false)}
-            className="flex-1 py-3 rounded-sm bg-gray-700 hover:bg-gray-600 text-sm font-medium"
-          >
-            No execution
-          </button>
-        </div>
-      )}
-
-      {nomination.isResolved && (
-        <div className={`rounded-lg p-3 text-sm font-medium ${
-          nomination.executed ? 'bg-red-900/50 text-red-300 border border-red-700' : 'bg-gray-800 text-gray-400'
-        }`}>
-          {nomination.executed ? `⚰ ${nominee?.name} was executed.` : 'Not executed.'}
-        </div>
-      )}
+      <ConfirmDialog
+        open={confirmExecute}
+        title={`Execute ${nominee?.name ?? ''}?`}
+        message={`${yes} vote${yes === 1 ? '' : 's'}, ${threshold} needed. ${nominee?.name ?? ''} dies, and the day can end.`}
+        confirmLabel="Execute"
+        danger
+        onConfirm={() => finish(true)}
+        onCancel={() => setConfirmExecute(false)}
+      />
     </div>
+  )
+}
+
+function NominationChip({ nomination, players, onOpen }: Readonly<{ nomination: Nomination; players: Player[]; onOpen: () => void }>) {
+  const by = players.find((p) => p.id === nomination.nominatorId)
+  const on = players.find((p) => p.id === nomination.nomineeId)
+  const yes = countYesVotes(nomination, players)
+  const status = nomination.isResolved ? (nomination.executed ? 'executed' : 'not executed') : 'vote open'
+  return (
+    <button
+      className={`b-chip ${nomination.executed ? 'evil' : 'static'} ${nomination.isResolved ? '' : '!cursor-pointer !border-yellow-600'}`}
+      onClick={nomination.isResolved ? undefined : onOpen}
+      disabled={nomination.isResolved}
+      title={nomination.isResolved ? undefined : 'Resume this vote'}
+    >
+      <span>{by?.name ?? '?'}</span>
+      <ArrowRight size={16} className="shrink-0 text-yellow-400" />
+      <span>{on?.name ?? '?'}</span>
+      <small>· {yes} · {status}</small>
+    </button>
   )
 }

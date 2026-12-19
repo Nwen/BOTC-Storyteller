@@ -1,4 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { X } from 'lucide-react'
 
 interface Props {
   open: boolean
@@ -18,20 +20,23 @@ export function Modal({ open, onClose, title, children, className = '' }: Props)
 
   if (!open) return null
 
-  return (
+  // Portal: a docked panel (its own stacking context) must not trap the overlay under the app bars
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#03040bcc] backdrop-blur-[3px] p-4"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className={`bg-gray-900 rounded-xl border border-gray-700 shadow-2xl flex flex-col max-h-[90vh] ${className}`}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className={`bg-gray-900 rounded-[14px] border border-[#8a7355] shadow-[0_22px_90px_#000a] flex flex-col max-h-[90dvh] max-w-full ${className}`}
+      >
         {title && (
-          <div className="flex items-center justify-between px-5 py-3 border-b border-gray-700 shrink-0">
-            <h2 className="text-lg font-semibold">{title}</h2>
-            <button
-              onClick={onClose}
-              className="text-gray-400 hover:text-white text-2xl leading-none px-2 py-1 rounded-sm"
-            >
-              ×
+          <div className="flex items-center justify-between gap-3 pl-6 pr-3 pt-3 pb-2 shrink-0">
+            <h2 className="font-display text-[28px]">{title}</h2>
+            <button onClick={onClose} className="b-close" aria-label="Close">
+              <X size={22} />
             </button>
           </div>
         )}
@@ -39,6 +44,7 @@ export function Modal({ open, onClose, title, children, className = '' }: Props)
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

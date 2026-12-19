@@ -7,6 +7,8 @@ interface InfoState {
   templateId: string | null
 
   isPresenting: boolean
+  /** Shown at the top of the card: « For Lucie », « Example »… */
+  recipient: string | null
 
   openComposer: (opts?: { draft?: DraftAtom[]; templateId?: string }) => void
   closeComposer: () => void
@@ -16,9 +18,9 @@ interface InfoState {
   removeAtom: (index: number) => void
   moveAtom: (from: number, to: number) => void
 
-  startPresentation: () => void
+  startPresentation: (recipient?: string | null) => void
   /** Skip the composer: show these atoms right away */
-  presentDraft: (draft: DraftAtom[]) => void
+  presentDraft: (draft: DraftAtom[], recipient?: string | null) => void
   endPresentation: () => void
 }
 
@@ -27,6 +29,7 @@ export const useInfoStore = create<InfoState>()((set) => ({
   draft: [],
   templateId: null,
   isPresenting: false,
+  recipient: null,
 
   openComposer: (opts) =>
     set({
@@ -60,9 +63,9 @@ export const useInfoStore = create<InfoState>()((set) => ({
       return { draft: next }
     }),
 
-  startPresentation: () => set({ isPresenting: true }),
+  startPresentation: (recipient = null) => set({ isPresenting: true, recipient }),
 
-  presentDraft: (draft) => set({ draft, templateId: null, isPresenting: true }),
+  presentDraft: (draft, recipient = null) => set({ draft, templateId: null, isPresenting: true, recipient }),
 
   endPresentation: () =>
     set({ isPresenting: false }),

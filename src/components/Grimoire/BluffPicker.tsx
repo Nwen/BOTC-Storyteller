@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { useMemo } from 'react'
 import { Modal } from '@/components/ui/Modal'
 import { CharacterIcon } from '@/components/ui/CharacterIcon'
@@ -52,7 +53,7 @@ export function BluffPicker({ open, onClose }: Props) {
                 onClick={() => (selected ? removeBluff(role.id) : addBluff(role.id))}
                 className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors ${
                   selected
-                    ? 'bg-red-900/60 border border-red-700'
+                    ? 'bg-[#2a2420] border border-yellow-500'
                     : 'bg-gray-800 hover:bg-gray-700 border border-transparent'
                 }`}
               >
@@ -62,7 +63,7 @@ export function BluffPicker({ open, onClose }: Props) {
                   <p className="text-xs text-gray-500 truncate">{res.displayAbility}</p>
                 </div>
                 {selected && (
-                  <span className="shrink-0 text-red-400 text-lg leading-none">✓</span>
+                  <Check size={20} className="shrink-0 text-yellow-400" />
                 )}
               </button>
             )

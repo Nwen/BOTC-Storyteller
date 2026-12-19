@@ -1,38 +1,29 @@
-import { useState, useCallback, useEffect, useRef } from 'react'
+import { useCallback, useState } from 'react'
 import {
   DndContext,
-  DragEndEvent,
+  type DragEndEvent,
+  type DragStartEvent,
   PointerSensor,
   TouchSensor,
+  useDraggable,
+  useDroppable,
   useSensor,
   useSensors,
-  DragOverlay,
 } from '@dnd-kit/core'
+import { Gavel, Users } from 'lucide-react'
 import { useGameStore } from '@/store/gameStore'
+import { useUiStore } from '@/store/uiStore'
 import { executionThreshold } from '@/lib/voteLogic'
-import { PlayerToken, tokenSizeForCount } from './PlayerToken'
-import { PlayerDetail } from './PlayerDetail'
 import { BluffDisplay } from './BluffDisplay'
+import { StorytellerRoles } from './StorytellerRoles'
+import { ClockRing, Seat } from './Seat'
 import type { Player } from '@/types'
 
-function seatPositions(n: number, radiusPct = 38): Array<{ x: number; y: number }> {
-  return Array.from({ length: n }, (_, i) => {
-    const angle = -Math.PI / 2 + (2 * Math.PI * i) / n
-    return {
-      x: 50 + radiusPct * Math.cos(angle),
-      y: 50 + radiusPct * Math.sin(angle),
-    }
-  })
-}
-
-interface Props {
-  players: Player[]
-  hidden: boolean
-}
-
-export function TownSquare({ players, hidden }: Props) {
-  const { reorderPlayers } = useGameStore()
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+/** The grimoire's clock face: seats you can tap to open a sheet, or press and hold to swap */
+export function TownSquare({ players }: Readonly<{ players: Player[] }>) {
+  const reorderPlayers = useGameStore((s) => s.reorderPlayers)
+  const selectedId = useUiStore((s) => s.selectedPlayerId)
+  const selectPlayer = useUiStore((s) => s.selectPlayer)
   const [draggingId, setDraggingId] = useState<string | null>(null)
 
   const sensors = useSensors(
@@ -40,19 +31,7 @@ export function TownSquare({ players, hidden }: Props) {
     useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
   )
 
-  const n = players.length
-  // The circle shrinks when the detail panel is open: keep tokens from overlapping
-  const circleRef = useRef<HTMLDivElement>(null)
-  const diameter = useElementWidth(circleRef)
-  const tokenSize = tokenSizeForDiameter(n, diameter)
-  const positions = seatPositions(n)
-
-  const handleDragStart = useCallback(
-    (event: { active: { id: string | number } }) => {
-      setDraggingId(String(event.active.id))
-    },
-    [],
-  )
+  const handleDragStart = useCallback((event: DragStartEvent) => setDraggingId(String(event.active.id)), [])
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
@@ -63,183 +42,77 @@ export function TownSquare({ players, hidden }: Props) {
       const aIdx = ids.indexOf(String(active.id))
       const bIdx = ids.indexOf(String(over.id))
       if (aIdx < 0 || bIdx < 0) return
-      ;[ids[aIdx], ids[bIdx]] = [ids[bIdx], ids[aIdx]]
+      ;[ids[aIdx], ids[bIdx]] = [ids[bIdx]!, ids[aIdx]!]
       reorderPlayers(ids)
     },
     [players, reorderPlayers],
   )
 
-  // Close detail panel when hidden mode is active
-  const selectedPlayer = hidden ? null : (players.find((p) => p.id === selectedId) ?? null)
-  const draggingPlayer = players.find((p) => p.id === draggingId) ?? null
-
-  // Stats for hidden-mode centre
+  const n = players.length
   const living = players.filter((p) => p.isAlive).length
-  const dead = players.length - living
-  const threshold = executionThreshold(players)
-  const ghostVotes = players.filter((p) => !p.isAlive && p.ghostVoteAvailable).length
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
-      {/* Circle area — a size container, so the circle fits whatever room the detail panel leaves */}
-      <div
-        className="flex-1 flex items-center justify-center min-h-0 p-4"
-        style={{ containerType: 'size' }}
-        onClick={() => setSelectedId(null)}
-      >
-        <div className="relative">
-          <div
-            ref={circleRef}
-            className="relative mx-auto"
-            style={{ width: 'min(100cqw, 100cqh)', aspectRatio: '1 / 1' }}
-          >
-            {/* Decorative ring */}
-            <div
-              className="absolute rounded-full border border-gray-700/40 pointer-events-none"
-              style={{ inset: `${50 - 38}% ${50 - 38}%` }}
-            />
-            <div
-              className="absolute rounded-full border border-gray-800/30 pointer-events-none"
-              style={{ inset: '42%' }}
-            />
-
-            {/* Centre content: bluffs normally, execution info when hidden */}
-            {hidden ? (
-              <ExecutionInfo
-                threshold={threshold}
-                living={living}
-                dead={dead}
-                ghostVotes={ghostVotes}
-              />
-            ) : (
-              <BluffDisplay />
-            )}
-
-            <DndContext
-              sensors={sensors}
-              onDragStart={handleDragStart}
-              onDragEnd={handleDragEnd}
-            >
-              {players.map((player, i) => {
-                const pos = positions[i]!
-                return (
-                  <PlayerToken
-                    key={player.id}
-                    player={player}
-                    x={pos.x}
-                    y={pos.y}
-                    tokenSize={tokenSize}
-                    isSelected={player.id === selectedId}
-                    hidden={hidden}
-                    onSelect={() =>
-                      setSelectedId((prev) => (prev === player.id ? null : player.id))
-                    }
-                  />
-                )
-              })}
-
-              <DragOverlay dropAnimation={null}>
-                {draggingPlayer ? (
-                  <div
-                    className="rounded-full border-2 border-white shadow-2xl opacity-80 overflow-hidden"
-                    style={{ width: tokenSize, height: tokenSize }}
-                  >
-                    <div className="w-full h-full bg-blue-600/40 rounded-full flex items-center justify-center text-xs text-white font-bold">
-                      {draggingPlayer.name.slice(0, 2).toUpperCase()}
-                    </div>
-                  </div>
-                ) : null}
-              </DragOverlay>
-            </DndContext>
-          </div>
-        </div>
+    <div className={`b-arena ${n >= 13 ? 'crowd' : ''}`} onClick={() => selectPlayer(null)}>
+      <div className="b-corner left" onClick={(e) => e.stopPropagation()}>
+        <StorytellerRoles />
+      </div>
+      <div className="b-corner right flex flex-col items-end">
+        <span className="b-stats"><Users size={18} /><span><b>{living}</b>/{n} alive</span></span>
+        <span className="b-stats"><Gavel size={18} /><span><b>{executionThreshold(players)}</b> to execute</span></span>
       </div>
 
-      {/* Detail panel — suppressed while hidden */}
-      {selectedPlayer && (
-        <PlayerDetail
-          key={selectedPlayer.id}
-          player={selectedPlayer}
-          onClose={() => setSelectedId(null)}
-        />
-      )}
+      <ClockRing n={n}>
+        <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setDraggingId(null)}>
+          {players.map((player, i) => (
+            <DraggableSeat
+              key={player.id}
+              player={player}
+              index={i}
+              count={n}
+              selected={player.id === selectedId}
+              dragging={player.id === draggingId}
+              onSelect={() => selectPlayer(player.id === selectedId ? null : player.id)}
+            />
+          ))}
+        </DndContext>
+      </ClockRing>
+
+      <div className="b-hub" onClick={(e) => e.stopPropagation()}>
+        <BluffDisplay />
+      </div>
     </div>
   )
 }
 
-function useElementWidth(ref: React.RefObject<HTMLElement | null>): number | null {
-  const [width, setWidth] = useState<number | null>(null)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const observer = new ResizeObserver(([entry]) => setWidth(entry!.contentRect.width))
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [ref])
-  return width
-}
+function DraggableSeat({
+  player, index, count, selected, dragging, onSelect,
+}: Readonly<{ player: Player; index: number; count: number; selected: boolean; dragging: boolean; onSelect: () => void }>) {
+  const { attributes, listeners, setNodeRef: setDragRef, transform } = useDraggable({ id: player.id })
+  const { setNodeRef: setDropRef, isOver } = useDroppable({ id: player.id })
+  const setRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      setDragRef(node)
+      setDropRef(node)
+    },
+    [setDragRef, setDropRef],
+  )
 
-/** The usual size for this many players, capped so neighbouring seats keep some room */
-function tokenSizeForDiameter(n: number, diameter: number | null): number {
-  const base = tokenSizeForCount(n)
-  if (!diameter || n < 2) return base
-  const seatGap = 2 * (diameter * 0.38) * Math.sin(Math.PI / n)   // chord between two seats
-  return Math.round(Math.max(36, Math.min(base, seatGap * 0.62)))
-}
+  const classes = [selected && 'sel', isOver && !dragging && 'over', dragging && 'dragging'].filter(Boolean).join(' ')
 
-interface ExecutionInfoProps {
-  threshold: number
-  living: number
-  dead: number
-  ghostVotes: number
-}
-
-function ExecutionInfo({ threshold, living, dead, ghostVotes }: ExecutionInfoProps) {
   return (
-    <div
-      className="absolute pointer-events-none"
+    <Seat
+      player={player}
+      index={index}
+      count={count}
+      className={classes}
+      onClick={onSelect}
+      rootRef={setRef}
+      rootProps={{ ...attributes, ...listeners, role: undefined, tabIndex: undefined }}
       style={{
-        left: '50%',
-        top: '50%',
-        transform: 'translate(-50%, -50%)',
-        zIndex: 5,
+        zIndex: dragging ? 50 : selected ? 3 : undefined,
+        translate: transform ? `${transform.x}px ${transform.y}px` : undefined,
+        transition: dragging ? 'none' : 'left .3s ease, top .3s ease',
       }}
-    >
-      <div className="flex flex-col items-center gap-2 text-center select-none">
-        {/* Votes needed — most prominent */}
-        <div className="flex flex-col items-center">
-          <span
-            className="font-bold text-white tabular-nums"
-            style={{ fontSize: 'clamp(1.5rem, 4cqi, 2.5rem)', lineHeight: 1 }}
-          >
-            {threshold}
-          </span>
-          <span className="text-xs text-gray-400 uppercase tracking-widest mt-0.5">
-            votes to execute
-          </span>
-        </div>
-
-        {/* Divider */}
-        <div className="w-12 border-t border-gray-700" />
-
-        {/* Living / dead */}
-        <div className="flex flex-col gap-0.5">
-          <span className="text-xs text-gray-400">
-            <span className="text-white font-semibold">{living}</span> alive
-          </span>
-          {dead > 0 && (
-            <span className="text-xs text-gray-500">
-              <span className="text-gray-300 font-semibold">{dead}</span> dead
-              {ghostVotes > 0 && (
-                <span className="text-blue-400">
-                  {' '}·{' '}
-                  <span className="font-semibold">{ghostVotes}</span> ghost vote{ghostVotes !== 1 ? 's' : ''}
-                </span>
-              )}
-            </span>
-          )}
-        </div>
-      </div>
-    </div>
+    />
   )
 }

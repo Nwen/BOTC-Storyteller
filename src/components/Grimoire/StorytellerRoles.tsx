@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
+import { Check, Pencil, Plus, Settings2 } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
+import { Medal } from '@/components/ui/Medal'
 import { CharacterIcon } from '@/components/ui/CharacterIcon'
 import { TeamBadge, useTeamLabel } from '@/components/ui/TeamBadge'
 import { useGameStore } from '@/store/gameStore'
@@ -34,33 +36,21 @@ export function StorytellerRoles() {
 
   return (
     <>
-      <div className="px-4 py-2 border-b border-gray-800 shrink-0 flex items-center gap-3 overflow-x-auto">
-        <span className="text-[10px] uppercase tracking-widest text-yellow-400/70 font-semibold select-none shrink-0">
-          Storyteller
-        </span>
-
+      <div className="flex items-start gap-2 max-w-[34cqw] flex-wrap">
         {active.map((role) => (
           <button
             key={role.id}
             onClick={() => setDetailId(role.id)}
-            title={role.displayAbility}
-            className="flex items-center gap-2 rounded-full bg-gray-900 hover:bg-gray-800 border border-gray-700 pl-0.5 pr-3 py-0.5 shrink-0 max-w-[260px]"
+            title={`${role.displayName}: ${role.displayAbility}`}
+            aria-label={role.displayName}
+            className="flex flex-col items-center gap-1 max-w-[76px]"
           >
-            <CharacterIcon role={role} size={36} className="shrink-0" />
-            <span className="text-left min-w-0">
-              <span className={`block text-xs font-semibold team-${role.team}`}>{role.displayName}</span>
-              <span className="block text-[10px] text-gray-400 truncate">{role.displayAbility}</span>
-            </span>
+            <Medal role={role} size={46} />
+            <small className="text-[12px] text-gray-300 truncate max-w-full">{role.displayName}</small>
           </button>
         ))}
-
-        {active.length === 0 && <span className="text-xs text-gray-700 italic shrink-0">No Fabled or Loric</span>}
-
-        <button
-          onClick={() => setShowPicker(true)}
-          className="text-[11px] text-yellow-500/70 hover:text-yellow-400 px-2 py-1 rounded-sm shrink-0"
-        >
-          {active.length === 0 ? '+ add' : '✎ edit'}
+        <button onClick={() => setShowPicker(true)} className="b-btn dashed !min-h-[38px] !px-2.5 !text-[13px]">
+          {active.length === 0 ? <><Plus size={15} />Fabled</> : <Pencil size={15} aria-label="Fabled and Loric" />}
         </button>
       </div>
 
@@ -85,7 +75,7 @@ function StorytellerRoleDetail({ role, onClose }: Readonly<{ role: ResolvedRole 
           </div>
         </div>
         {role.setup && (
-          <p className="text-xs text-yellow-300/80">⚙ Changes the game setup.</p>
+          <p className="text-xs text-yellow-300/80 flex items-center gap-1.5"><Settings2 size={14} />Changes the game setup.</p>
         )}
         {role.displayReminders.length > 0 && (
           <p className="text-xs text-gray-400">
@@ -156,7 +146,7 @@ function StorytellerRolePicker({ open, onClose }: Readonly<{ open: boolean; onCl
                       </p>
                       <p className="text-xs text-gray-500 truncate">{role.displayAbility}</p>
                     </div>
-                    {selected && <span className="shrink-0 text-yellow-400 text-lg leading-none">✓</span>}
+                    {selected && <Check size={20} className="shrink-0 text-yellow-400" />}
                   </button>
                 )
               })}

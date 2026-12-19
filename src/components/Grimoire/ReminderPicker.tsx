@@ -1,3 +1,4 @@
+import { Globe } from 'lucide-react'
 import { useState, useMemo } from 'react'
 import { Modal } from '@/components/ui/Modal'
 import { useGameStore } from '@/store/gameStore'
@@ -68,7 +69,7 @@ export function ReminderPicker({ open, onClose, onSelect }: Props) {
           placeholder="Search reminders…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm outline-hidden border border-gray-700 focus:border-blue-500"
+          className="w-full bg-gray-800 rounded-sm px-3 py-2 text-sm outline-hidden border border-gray-700 focus:border-yellow-400"
         />
       </div>
 
@@ -87,7 +88,7 @@ export function ReminderPicker({ open, onClose, onSelect }: Props) {
                 onClose()
               }
             }}
-            className="flex-1 bg-gray-800 rounded-sm px-3 py-2 text-sm outline-hidden border border-gray-700 focus:border-blue-500"
+            className="flex-1 bg-gray-800 rounded-sm px-3 py-2 text-sm outline-hidden border border-gray-700 focus:border-yellow-400"
           />
           <button
             disabled={!customText.trim()}
@@ -98,7 +99,7 @@ export function ReminderPicker({ open, onClose, onSelect }: Props) {
                 onClose()
               }
             }}
-            className="px-3 rounded-sm bg-blue-800 hover:bg-blue-700 disabled:opacity-40 text-sm"
+            className="px-3 rounded-sm bg-indigo-700 hover:bg-indigo-600 disabled:opacity-40 text-sm"
           >
             Add
           </button>
@@ -118,7 +119,7 @@ export function ReminderPicker({ open, onClose, onSelect }: Props) {
               className="w-full flex items-center justify-between gap-2 rounded-sm px-3 py-2 bg-gray-800 hover:bg-gray-700 text-left"
             >
               <span className="text-sm">{opt.label}</span>
-              <span className="text-xs text-gray-500 shrink-0">{opt.roleName}{opt.isGlobal ? ' ★' : ''}</span>
+              <span className="text-xs text-gray-500 shrink-0 inline-flex items-center gap-1">{opt.roleName}{opt.isGlobal && <Globe size={12} aria-label="Global reminder" />}</span>
             </button>
           ))}
         </div>
