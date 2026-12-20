@@ -389,7 +389,7 @@
   .b-medal > .skull > svg { width: 44%; height: 44%; }
   .b-medal.hidden-role > img { display: none; }
 
-  .b-coin { position: relative; display: inline-block; flex: none; }
+  .b-coin { position: relative; display: grid; place-items: center; flex: none; }
   .b-index {
     position: absolute; top: -6px; left: -6px; display: grid; place-items: center; width: 24px; height: 24px;
     line-height: 1; border-radius: 50%; background: #141721; border: 1px solid #b09872; font-size: 12px;
