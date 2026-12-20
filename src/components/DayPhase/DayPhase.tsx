@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowRight, Gavel, Hand, ShieldOff, Sun, Undo2, Users, X } from 'lucide-react'
 import { useGameStore } from '@/store/gameStore'
+import { useUiStore } from '@/store/uiStore'
 import {
   canNominate, countYesVotes, eligibleVoters, executionThreshold, resolveNomination as suggestOutcome,
 } from '@/lib/voteLogic'
@@ -17,6 +18,7 @@ function votingOrder(players: Player[], nominee: Player | undefined): Player[] {
 
 export function DayPhase() {
   const { players, nominations, phase, addNomination, recordVote, resolveNomination } = useGameStore()
+  const rolesHidden = useUiStore((s) => s.rolesHidden)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [nominatorId, setNominatorId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -155,6 +157,7 @@ export function DayPhase() {
                 label={label}
                 labelClassName={labelCls}
                 showReminders={false}
+                hideRole={rolesHidden}
                 onClick={() => tapSeat(p)}
                 overlay={
                   active && choice ? (

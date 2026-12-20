@@ -26,6 +26,7 @@ export function TownSquare({ players }: Readonly<{ players: Player[] }>) {
   const reorderPlayers = useGameStore((s) => s.reorderPlayers)
   const selectedId = useUiStore((s) => s.selectedPlayerId)
   const selectPlayer = useUiStore((s) => s.selectPlayer)
+  const rolesHidden = useUiStore((s) => s.rolesHidden)
   const [draggingId, setDraggingId] = useState<string | null>(null)
 
   const sensors = useSensors(
@@ -66,9 +67,11 @@ export function TownSquare({ players }: Readonly<{ players: Player[] }>) {
       <div className="b-corner right">
         <span className="b-stats"><Users size={18} /><span><b>{living}</b>/{n} alive</span></span>
       </div>
-      <div className="b-corner right bottom" onClick={(e) => e.stopPropagation()}>
-        <BluffButton />
-      </div>
+      {!rolesHidden && (
+        <div className="b-corner right bottom" onClick={(e) => e.stopPropagation()}>
+          <BluffButton />
+        </div>
+      )}
 
       <ClockRing n={n}>
         <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setDraggingId(null)}>
@@ -78,9 +81,10 @@ export function TownSquare({ players }: Readonly<{ players: Player[] }>) {
               player={player}
               index={i}
               count={n}
-              selected={player.id === selectedId}
+              selected={!rolesHidden && player.id === selectedId}
               dragging={player.id === draggingId}
-              onSelect={() => selectPlayer(player.id === selectedId ? null : player.id)}
+              hideRole={rolesHidden}
+              onSelect={() => { if (!rolesHidden) selectPlayer(player.id === selectedId ? null : player.id) }}
             />
           ))}
         </DndContext>
@@ -96,8 +100,8 @@ export function TownSquare({ players }: Readonly<{ players: Player[] }>) {
 }
 
 function DraggableSeat({
-  player, index, count, selected, dragging, onSelect,
-}: Readonly<{ player: Player; index: number; count: number; selected: boolean; dragging: boolean; onSelect: () => void }>) {
+  player, index, count, selected, dragging, hideRole, onSelect,
+}: Readonly<{ player: Player; index: number; count: number; selected: boolean; dragging: boolean; hideRole: boolean; onSelect: () => void }>) {
   const { attributes, listeners, setNodeRef: setDragRef, transform } = useDraggable({ id: player.id })
   const { setNodeRef: setDropRef, isOver } = useDroppable({ id: player.id })
   const setRef = useCallback(
@@ -116,6 +120,7 @@ function DraggableSeat({
       index={index}
       count={count}
       className={classes}
+      hideRole={hideRole}
       onClick={onSelect}
       rootRef={setRef}
       rootProps={{ ...attributes, ...listeners, role: undefined, tabIndex: undefined }}

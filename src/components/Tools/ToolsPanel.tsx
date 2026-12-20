@@ -276,7 +276,7 @@ function ConfigTab() {
       <section>
         <SectionTitle>After the players have looked</SectionTitle>
         <Lever checked={settings.lockAfterReveal} onChange={settings.setLockAfterReveal} title="« For the Storyteller » screen">
-          Once the info or the table view is hidden, show a neutral screen. Tap « I&rsquo;m the Storyteller » to go on.
+          Once the info is hidden, show a neutral screen. Tap « I&rsquo;m the Storyteller » to go on.
         </Lever>
         <Lever checked={settings.confirmUnlock} onChange={settings.setConfirmUnlock} title="Confirm before opening the grimoire">
           Ask once more before characters and private notes are shown again.
