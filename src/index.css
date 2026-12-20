@@ -269,6 +269,8 @@
     min-height: 50px; font-size: 19px; font-weight: 600; border: 1px solid #51515e;
     background: #212532; color: var(--color-paper); border-radius: 8px;
   }
+  .b-seg.big > button:hover:not(:disabled) { border-color: var(--color-brass); background: #2c2f3d; color: #fff; }
+  .b-seg.big > button:active:not(:disabled) { background: #3a312b; color: #f5d399; }
   .b-seg.big > button[aria-pressed='true'] { border-color: var(--color-brass); background: #3a312b; color: #f5d399; box-shadow: none; }
 
   .b-tag {
@@ -515,6 +517,7 @@
   .b-seat.over .b-coin::after { border: 2px dashed #f3cb83; }
   .b-seat.dragging { opacity: .9; scale: 1.08; }
   .b-seat.nominator .b-coin::after { border: 2px dashed #c9a067; }
+  .b-seat.on-block .b-coin::after { border: 3px solid #e04a59; box-shadow: 0 0 26px 2px #bd2a3eaa; }
   .b-seat.nominee .b-coin::after { border: 2px solid #ef5960; box-shadow: 0 0 22px #ef596088; }
   .b-seat.awake .b-coin::after, .b-seat.turn .b-coin::after { border: 2px solid #f3cb83; animation: b-candle-ring 2.4s ease-in-out infinite; }
   .b-seat.turn > .name, .b-seat.awake > .name { color: #ffdc99; }
@@ -529,6 +532,16 @@
   .vtag-no { color: var(--color-secondary); }
   .vtag-now { color: #ffe1a4; font-weight: 700; }
   .vtag-nom { color: var(--color-minion); font-weight: 600; }
+  .vtag-block { color: #ff8f96; font-weight: 700; }
+  .b-blockmark {
+    position: absolute; right: -9px; bottom: -5px; display: grid; place-items: center; width: 28px; height: 28px;
+    border-radius: 50%; background: #a3192f; color: #ffe3e5; border: 2px solid #10121b; box-shadow: 0 0 12px #bd2a3e99; z-index: 3;
+  }
+  .b-blockrow {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px 8px 14px; border-radius: 10px;
+    border: 1px solid #9b4352; background: #3a182066; color: #ff8f96; font-size: 15px;
+  }
+  .b-blockrow b { color: var(--color-paper); }
 
   .b-hub {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, calc(-50% - var(--lab) / 2));

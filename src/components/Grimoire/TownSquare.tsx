@@ -13,12 +13,12 @@ import {
 import { Users } from 'lucide-react'
 import { useGameStore } from '@/store/gameStore'
 import { useUiStore } from '@/store/uiStore'
-import { executionThreshold } from '@/lib/voteLogic'
+import { executionThreshold, onTheBlock } from '@/lib/voteLogic'
 import { phaseLabel } from '@/lib/phaseLabel'
 import { PHASE_ICONS } from '@/components/ui/phaseIcons'
 import { BluffButton } from './BluffButton'
 import { StorytellerRoles } from './StorytellerRoles'
-import { ClockRing, Seat } from './Seat'
+import { BlockMark, ClockRing, Seat } from './Seat'
 import type { Player } from '@/types'
 
 /** The grimoire's clock face: seats you can tap to open a sheet, or press and hold to swap */
@@ -52,12 +52,16 @@ export function TownSquare({ players }: Readonly<{ players: Player[] }>) {
   )
 
   const phase = useGameStore((s) => s.phase)
+  const nominations = useGameStore((s) => s.nominations)
   const day = useGameStore((s) => s.day)
   const PhaseIcon = PHASE_ICONS[phase]
 
   const n = players.length
   const living = players.filter((p) => p.isAlive).length
   const threshold = executionThreshold(players)
+  // Yesterday's votes stay until the next day starts: the block only means something by day
+  const blockNom = phase === 'day' || phase === 'dusk' ? onTheBlock(nominations, players).nomination : null
+  const blockId = blockNom && !nominations.some((n) => n.executed) ? blockNom.nomineeId : null
 
   return (
     <div className={`b-arena ${n >= 13 ? 'crowd' : ''}`} onClick={() => selectPlayer(null)}>
@@ -84,6 +88,7 @@ export function TownSquare({ players }: Readonly<{ players: Player[] }>) {
               selected={!rolesHidden && player.id === selectedId}
               dragging={player.id === draggingId}
               hideRole={rolesHidden}
+              onBlock={player.id === blockId}
               onSelect={() => { if (!rolesHidden) selectPlayer(player.id === selectedId ? null : player.id) }}
             />
           ))}
@@ -100,8 +105,11 @@ export function TownSquare({ players }: Readonly<{ players: Player[] }>) {
 }
 
 function DraggableSeat({
-  player, index, count, selected, dragging, hideRole, onSelect,
-}: Readonly<{ player: Player; index: number; count: number; selected: boolean; dragging: boolean; hideRole: boolean; onSelect: () => void }>) {
+  player, index, count, selected, dragging, hideRole, onBlock, onSelect,
+}: Readonly<{
+  player: Player; index: number; count: number; selected: boolean; dragging: boolean; hideRole: boolean; onBlock: boolean
+  onSelect: () => void
+}>) {
   const { attributes, listeners, setNodeRef: setDragRef, transform } = useDraggable({ id: player.id })
   const { setNodeRef: setDropRef, isOver } = useDroppable({ id: player.id })
   const setRef = useCallback(
@@ -112,7 +120,7 @@ function DraggableSeat({
     [setDragRef, setDropRef],
   )
 
-  const classes = [selected && 'sel', isOver && !dragging && 'over', dragging && 'dragging'].filter(Boolean).join(' ')
+  const classes = [onBlock && 'on-block', selected && 'sel', isOver && !dragging && 'over', dragging && 'dragging'].filter(Boolean).join(' ')
 
   return (
     <Seat
@@ -121,6 +129,7 @@ function DraggableSeat({
       count={count}
       className={classes}
       hideRole={hideRole}
+      overlay={onBlock ? <BlockMark /> : undefined}
       onClick={onSelect}
       rootRef={setRef}
       rootProps={{ ...attributes, ...listeners, role: undefined, tabIndex: undefined }}

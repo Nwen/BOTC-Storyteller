@@ -104,6 +104,9 @@ export interface Nomination {
   votes: Record<string, VoteChoice>   // playerId → choice
   isResolved: boolean
   executed: boolean
+  /** Frozen when the vote closes: yes votes and the threshold at that moment */
+  yesCount?: number
+  threshold?: number
 }
 
 // ─── Game log ────────────────────────────────────────────────────────────────

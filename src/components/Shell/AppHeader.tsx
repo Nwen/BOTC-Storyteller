@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
+import { Axe, Eye, EyeOff } from 'lucide-react'
 import { PHASE_ICONS } from '@/components/ui/phaseIcons'
 import { useGameStore } from '@/store/gameStore'
 import { useNightStore } from '@/store/nightStore'
 import { useUiStore } from '@/store/uiStore'
 import type { View, ToolsTab } from '@/store/uiStore'
 import { phaseLabel } from '@/lib/phaseLabel'
+import { onTheBlock } from '@/lib/voteLogic'
 import { BatCrest } from '@/components/ui/Glyphs'
 import { Modal } from '@/components/ui/Modal'
 import type { GamePhase } from '@/types'
@@ -89,6 +90,11 @@ export function AppHeader() {
 
 function PhaseButton({ phase, day, icon }: Readonly<{ phase: GamePhase; day: number; icon: React.ReactNode }>) {
   const advancePhase = useGameStore((s) => s.advancePhase)
+  const nominations = useGameStore((s) => s.nominations)
+  const players = useGameStore((s) => s.players)
+  // Someone still on the block when the day ends: the Storyteller may have forgotten the execution
+  const blockNom = phase === 'day' && !nominations.some((n) => n.executed) ? onTheBlock(nominations, players).nomination : null
+  const blockName = blockNom ? players.find((p) => p.id === blockNom.nomineeId)?.name : undefined
   const [asking, setAsking] = useState(false)
   const next = nextPhaseLabel(phase, day)
   const label = phaseLabel(phase, day)
@@ -102,6 +108,9 @@ function PhaseButton({ phase, day, icon }: Readonly<{ phase: GamePhase; day: num
       </button>
       <Modal open={asking} onClose={() => setAsking(false)} title={`Move on to ${next}?`} className="w-[440px]">
         <div className="px-6 pb-6 pt-1 flex flex-col gap-4">
+          {blockName && (
+            <p className="b-blockrow"><Axe size={20} className="shrink-0" /><span className="flex-1 min-w-0"><b>{blockName}</b> is on the block and has not been executed. Execute them from the Day tab first.</span></p>
+          )}
           <p className="text-gray-300">
             {phase === 'day'
               ? 'Nominations are closed at dusk. The night starts from the Night tab.'
