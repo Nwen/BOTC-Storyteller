@@ -10,11 +10,13 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import { Gavel, Users } from 'lucide-react'
+import { Users } from 'lucide-react'
 import { useGameStore } from '@/store/gameStore'
 import { useUiStore } from '@/store/uiStore'
 import { executionThreshold } from '@/lib/voteLogic'
-import { BluffDisplay } from './BluffDisplay'
+import { phaseLabel } from '@/lib/phaseLabel'
+import { PHASE_ICONS } from '@/components/ui/phaseIcons'
+import { BluffButton } from './BluffButton'
 import { StorytellerRoles } from './StorytellerRoles'
 import { ClockRing, Seat } from './Seat'
 import type { Player } from '@/types'
@@ -48,17 +50,24 @@ export function TownSquare({ players }: Readonly<{ players: Player[] }>) {
     [players, reorderPlayers],
   )
 
+  const phase = useGameStore((s) => s.phase)
+  const day = useGameStore((s) => s.day)
+  const PhaseIcon = PHASE_ICONS[phase]
+
   const n = players.length
   const living = players.filter((p) => p.isAlive).length
+  const threshold = executionThreshold(players)
 
   return (
     <div className={`b-arena ${n >= 13 ? 'crowd' : ''}`} onClick={() => selectPlayer(null)}>
       <div className="b-corner left" onClick={(e) => e.stopPropagation()}>
         <StorytellerRoles />
       </div>
-      <div className="b-corner right flex flex-col items-end">
+      <div className="b-corner right">
         <span className="b-stats"><Users size={18} /><span><b>{living}</b>/{n} alive</span></span>
-        <span className="b-stats"><Gavel size={18} /><span><b>{executionThreshold(players)}</b> to execute</span></span>
+      </div>
+      <div className="b-corner right bottom" onClick={(e) => e.stopPropagation()}>
+        <BluffButton />
       </div>
 
       <ClockRing n={n}>
@@ -77,8 +86,10 @@ export function TownSquare({ players }: Readonly<{ players: Player[] }>) {
         </DndContext>
       </ClockRing>
 
-      <div className="b-hub" onClick={(e) => e.stopPropagation()}>
-        <BluffDisplay />
+      <div className="b-hub b-phasehub">
+        <div className="b-ornament"><PhaseIcon /></div>
+        <h2>{phaseLabel(phase, day)}</h2>
+        <p>{threshold} {threshold === 1 ? 'vote' : 'votes'} to execute</p>
       </div>
     </div>
   )

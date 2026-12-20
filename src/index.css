@@ -534,21 +534,16 @@
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, calc(-50% - var(--lab) / 2));
     display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(76%, 440px); text-align: center;
   }
-  .b-hubbtn { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 16px 12px; border-radius: 14px; }
-  .b-hubbtn:hover { background: #ffffff08; }
-  /* No bluffs yet: only the plus, on the centre of the clock face; the label sits above it */
-  .b-hubbtn.empty { position: relative; padding: 0; border-radius: 50%; }
-  .b-hubbtn.empty:hover { background: none; }
-  .b-hubbtn.empty > .b-eyebrow { position: absolute; bottom: calc(100% + 10px); left: 50%; translate: -50% 0; white-space: nowrap; }
+  /* Centre of the grimoire's clock face: the phase and the execution threshold (beffroi) */
+  .b-phasehub { gap: 6px; pointer-events: none; text-shadow: 0 1px 7px #000, 0 0 14px #000; }
+  .b-phasehub > .b-ornament > svg { width: clamp(24px, 4.6cqh, 36px); height: auto; }
+  .b-phasehub > h2 {
+    font-family: var(--font-display); font-weight: 600; line-height: 1.04; color: var(--color-paper);
+    font-size: clamp(40px, min(8.4cqh, 8.6cqw), 72px);
+  }
+  .b-phasehub > p { font-size: clamp(14px, 2.2cqh, 17px); font-weight: 600; color: #f3dec2; }
   .b-hub-bluffs { display: flex; gap: clamp(12px, 2.4cqw, 22px); justify-content: center; flex-wrap: wrap; }
   .b-hub-bluffs > span { display: flex; flex-direction: column; align-items: center; gap: 7px; max-width: 86px; }
-  .b-hub-bluffs > .b-hub-add {
-    display: grid; place-items: center; max-width: none;
-    width: clamp(64px, min(12cqw, 13cqh), 96px); aspect-ratio: 1; border-radius: 50%;
-    border: 2px dashed #b99a68; background: #e2bd820d; color: var(--color-brass);
-  }
-  .b-hub-add > svg { width: 58%; height: 58%; }
-  .b-hubbtn:hover .b-hub-add { border-color: #f3cb83; background: #e2bd8218; }
   .b-hub-bluffs small { font-size: 13px; color: #d6d8e2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .b-hub.day { top: calc(50% + 66px); gap: 4px; }
   .b-hub.day.up { top: calc(50% - 66px); }
@@ -557,6 +552,8 @@
   .b-corner { position: absolute; top: 12px; z-index: 2; }
   .b-corner.left { left: var(--edge); }
   .b-corner.right { right: var(--edge); }
+  .b-corner.bottom { top: auto; bottom: 12px; }
+  .b-bluffbtn .b-count { margin-left: 2px; font-size: 12.5px; font-weight: 600; color: #b5b0a4; }
   .b-stats { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; font-size: 14.5px; color: #d0d2df; }
   .b-stats svg { color: var(--color-brass); }
   .b-stats b { color: var(--color-paper); }

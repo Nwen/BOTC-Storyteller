@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { EyeOff, Hourglass, MoonStar, Sun, Sunrise, Sunset } from 'lucide-react'
+import { EyeOff } from 'lucide-react'
+import { PHASE_ICONS } from '@/components/ui/phaseIcons'
 import { useGameStore } from '@/store/gameStore'
 import { useNightStore } from '@/store/nightStore'
 import { useUiStore } from '@/store/uiStore'
@@ -23,9 +24,6 @@ const TOOLS_LABELS: Record<ToolsTab, string> = {
   info: 'Player info', bluffs: 'Demon bluffs', setup: 'Setup', config: 'Settings', notes: 'Notes',
 }
 
-const PHASE_ICONS: Record<GamePhase, typeof Sun> = {
-  setup: Hourglass, night: MoonStar, dawn: Sunrise, day: Sun, dusk: Sunset,
-}
 
 /** What the phase pill moves on to */
 export function nextPhaseLabel(phase: GamePhase, day: number): string {
