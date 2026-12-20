@@ -22,7 +22,7 @@ export function BluffDisplay() {
 
   return (
     <>
-      <button className="b-hubbtn" onClick={() => setShowPicker(true)} aria-label="Demon bluffs: change">
+      <button className={`b-hubbtn ${bluffRoles.length ? '' : 'empty'}`} onClick={() => setShowPicker(true)} aria-label={bluffRoles.length ? 'Demon bluffs: change' : 'Demon bluffs: choose'}>
         <span className="b-eyebrow"><VenetianMask size={16} />Demon bluffs</span>
         <span className="b-hub-bluffs">
           {bluffRoles.map((role) => {
@@ -35,7 +35,7 @@ export function BluffDisplay() {
             )
           })}
           {bluffRoles.length === 0 && (
-            <span className="b-btn dashed"><Plus size={16} />Choose three</span>
+            <span className="b-hub-add"><Plus strokeWidth={1.6} /></span>
           )}
         </span>
       </button>

@@ -459,17 +459,20 @@
 
   /* ─── Circle ─── */
   .b-arena {
+    --lab: 52px; /* room under the bottom seat for its labels: the ring and its hub move up by half */
     position: relative; min-height: 0; height: 100%; container-type: size; overflow: hidden; isolation: isolate;
     background: radial-gradient(ellipse at 50% 50%, #1d202d, #10121b 52%, #0c0f17 85%);
   }
   .b-ring {
-    --coin: clamp(50px, min(9.6cqw, 11.6cqh), 92px); --seatW: calc(var(--coin) + 44px); --lab: 52px;
+    --coin: clamp(50px, min(9.6cqw, 11.6cqh), 92px); --seatW: calc(var(--coin) + 44px);
     --R: min(calc(50cqw - var(--seatW) / 2 - 6px), calc(50cqh - var(--coin) / 2 - var(--lab) / 2 - 14px));
     position: absolute; left: 50%; top: 50%; width: calc(var(--R) * 2); height: calc(var(--R) * 2);
     transform: translate(-50%, calc(-50% - var(--lab) / 2));
   }
-  .b-arena.crowd .b-ring { --coin: clamp(42px, min(7.4cqw, 9cqh), 70px); --seatW: calc(var(--coin) + 34px); --lab: 46px; }
-  .b-arena.mini .b-ring { --coin: clamp(30px, min(9cqw, 9cqh), 44px); --seatW: calc(var(--coin) + 26px); --lab: 18px; }
+  .b-arena.crowd { --lab: 46px; }
+  .b-arena.crowd .b-ring { --coin: clamp(42px, min(7.4cqw, 9cqh), 70px); --seatW: calc(var(--coin) + 34px); }
+  .b-arena.mini { --lab: 18px; }
+  .b-arena.mini .b-ring { --coin: clamp(30px, min(9cqw, 9cqh), 44px); --seatW: calc(var(--coin) + 26px); }
   .b-clockring {
     position: absolute; inset: 0; border-radius: 50%; border: 1.6px solid #b89a6a8c;
     box-shadow: 0 0 0 4px #0f111c45, 0 0 0 5px #b3976b46, inset 0 0 55px #070914aa; pointer-events: none;
@@ -528,13 +531,24 @@
   .vtag-nom { color: var(--color-minion); font-weight: 600; }
 
   .b-hub {
-    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, calc(-50% - var(--lab) / 2));
     display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(76%, 440px); text-align: center;
   }
   .b-hubbtn { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 16px 12px; border-radius: 14px; }
   .b-hubbtn:hover { background: #ffffff08; }
+  /* No bluffs yet: only the plus, on the centre of the clock face; the label sits above it */
+  .b-hubbtn.empty { position: relative; padding: 0; border-radius: 50%; }
+  .b-hubbtn.empty:hover { background: none; }
+  .b-hubbtn.empty > .b-eyebrow { position: absolute; bottom: calc(100% + 10px); left: 50%; translate: -50% 0; white-space: nowrap; }
   .b-hub-bluffs { display: flex; gap: clamp(12px, 2.4cqw, 22px); justify-content: center; flex-wrap: wrap; }
   .b-hub-bluffs > span { display: flex; flex-direction: column; align-items: center; gap: 7px; max-width: 86px; }
+  .b-hub-bluffs > .b-hub-add {
+    display: grid; place-items: center; max-width: none;
+    width: clamp(64px, min(12cqw, 13cqh), 96px); aspect-ratio: 1; border-radius: 50%;
+    border: 2px dashed #b99a68; background: #e2bd820d; color: var(--color-brass);
+  }
+  .b-hub-add > svg { width: 58%; height: 58%; }
+  .b-hubbtn:hover .b-hub-add { border-color: #f3cb83; background: #e2bd8218; }
   .b-hub-bluffs small { font-size: 13px; color: #d6d8e2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .b-hub.day { top: calc(50% + 66px); gap: 4px; }
   .b-hub.day.up { top: calc(50% - 66px); }
