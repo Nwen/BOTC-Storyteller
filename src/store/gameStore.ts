@@ -262,10 +262,14 @@ export const useGameStore = create<GameState & GameActions>()(
         const yes = countYesVotes(nom, players)
         const threshold = executionThreshold(players)
         const outcome = voteOutcome(yes, threshold, onTheBlock(nominations, players))
+        // A dead player who raised their hand has used their ghost vote (counted above, before it goes)
+        const ghosts = players.filter((p) => !p.isAlive && p.ghostVoteAvailable && nom.votes[p.id] === 'yes')
+        const spent = new Set(ghosts.map((p) => p.id))
         set((s) => ({
           nominations: s.nominations.map((n) =>
             n.id === nominationId ? { ...n, isResolved: true, yesCount: yes, threshold } : n,
           ),
+          players: s.players.map((p) => (spent.has(p.id) ? { ...p, ghostVoteAvailable: false } : p)),
         }))
         const nominee = players.find((p) => p.id === nom.nomineeId)?.name ?? '?'
         const what = {
@@ -275,6 +279,9 @@ export const useGameStore = create<GameState & GameActions>()(
           block: `${nominee} is on the block`,
         }[outcome]
         get().addLogEntry('vote_result', `${nominee}: ${yes} vote${yes === 1 ? '' : 's'}, ${what}`)
+        if (ghosts.length) {
+          get().addLogEntry('vote_result', `Ghost vote used: ${ghosts.map((p) => p.name).join(', ')}`)
+        }
       },
 
       executeNominee: (nominationId) => {

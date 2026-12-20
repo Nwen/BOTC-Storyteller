@@ -59,6 +59,24 @@ describe('day votes', () => {
     expect(lastLog()).toBe('Fay: 4 votes, tie: nobody is on the block')
   })
 
+  it('spend the ghost vote of a dead player who raised their hand, and only theirs', () => {
+    game().killPlayer(id('Ana'))
+    game().killPlayer(id('Ben'))
+    game().addNomination(id('Cid'), id('Dee'))
+    const all = game().nominations
+    const nom = all[all.length - 1]!
+    game().recordVote(nom.id, id('Ana'), 'yes')
+    game().recordVote(nom.id, id('Ben'), 'no')
+    game().recordVote(nom.id, id('Cid'), 'yes')
+    game().closeVote(nom.id)
+    const ghost = (name: string) => game().players.find((p) => p.name === name)?.ghostVoteAvailable
+    expect(ghost('Ana')).toBe(false)
+    expect(ghost('Ben')).toBe(true)
+    // Counted before it was spent
+    expect(game().nominations.find((n) => n.id === nom.id)?.yesCount).toBe(2)
+    expect(lastLog()).toBe('Ghost vote used: Ana')
+  })
+
   it('execute the nominee on the block, once a day', () => {
     const first = vote('Ana', 'Ben', 3)
     game().executeNominee(first)
