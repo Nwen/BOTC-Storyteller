@@ -25,6 +25,19 @@ export function fileId(id: string): string {
   return ROLE_MAP.has(bare) ? bare : exact
 }
 
+const TEAMS: readonly Team[] = ['townsfolk', 'outsider', 'minion', 'demon', 'traveler', 'fabled', 'loric']
+
+/**
+ * The team of a script entry. The official schema writes « traveller », with two l's, where the
+ * app says « traveler »: left as written, the character would belong to no team at all.
+ */
+function readTeam(raw: unknown): Team | undefined {
+  if (typeof raw !== 'string') return undefined
+  const team = raw.trim().toLowerCase()
+  if (team === 'traveller') return 'traveler'
+  return TEAMS.find((t) => t === team)
+}
+
 /** Jinxes of a script entry: the official schema's [{ id, reason }], or a { id: reason } record */
 function readJinxes(raw: unknown): Record<string, string> {
   const out: Record<string, string> = {}
@@ -74,11 +87,14 @@ function resolveEntry(
 
   // Homebrew / full object — use as-is, merging missing fields from DB
   const base = ROLE_MAP.get(id)
-  const { jinxes: rawJinxes, ...fields } = obj
+  const { jinxes: rawJinxes, team: rawTeam, ...fields } = obj
   const jinxes = { ...base?.jinxes, ...readJinxes(rawJinxes) }
+  // A team the app does not know is left as written: the entry is then listed under no team
+  const team = readTeam(rawTeam) ?? (rawTeam === undefined ? undefined : rawTeam as Team)
   return {
     ...(base ?? {}),
     ...(fields as Partial<RoleBase>),
+    ...(team === undefined ? {} : { team }),
     ...(Object.keys(jinxes).length > 0 ? { jinxes } : {}),
     id,
     custom: !base,

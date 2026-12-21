@@ -131,3 +131,26 @@ describe('ids as script files write them', () => {
     expect(script.roles[1]?.jinxes).toEqual({ pithag: 'Not together.' })
   })
 })
+
+describe('team of a script entry', () => {
+  const teamOf = (entry: Record<string, unknown>) => importScriptJson([entry]).script.roles[0]?.team
+
+  it('reads the official schema\'s « traveller » as the app\'s « traveler »', () => {
+    expect(teamOf({ id: 'ferryman', name: 'Ferryman', team: 'traveller', ability: 'Homebrew.' })).toBe('traveler')
+    // Also for an entry that rewrites an official character
+    expect(teamOf({ id: 'thief', name: 'Thief', team: 'traveller', ability: 'Rewritten.' })).toBe('traveler')
+  })
+
+  it('reads a team whatever its case', () => {
+    expect(teamOf({ id: 'ferryman', name: 'Ferryman', team: 'Townsfolk', ability: 'Homebrew.' })).toBe('townsfolk')
+    expect(teamOf({ id: 'ferryman', name: 'Ferryman', team: 'Traveller', ability: 'Homebrew.' })).toBe('traveler')
+  })
+
+  it('keeps the official team of a rewritten character that gives none', () => {
+    expect(teamOf({ id: 'thief', name: 'Pickpocket', ability: 'Rewritten.' })).toBe('traveler')
+  })
+
+  it('leaves a team it does not know as written', () => {
+    expect(teamOf({ id: 'ferryman', name: 'Ferryman', team: 'boatfolk', ability: 'Homebrew.' })).toBe('boatfolk')
+  })
+})

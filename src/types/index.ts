@@ -75,6 +75,12 @@ export interface NightStep {
   reminder: string
   /** The players this character belongs to in the current game, in seat order */
   actors?: NightActor[]
+  /**
+   * Set when the step does not wake the character's own player: the Demon or the Minions are woken
+   * for it instead, or nobody the app can name (« none »: the reminder says who, if anyone).
+   * See WAKES_INSTEAD in lib/nightOrder.ts
+   */
+  wakes?: 'demon' | 'minions' | 'none'
 }
 
 // ─── Player / Grimoire types ─────────────────────────────────────────────────
