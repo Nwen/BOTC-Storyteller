@@ -26,6 +26,9 @@ const FIRST_NIGHT_INFO_POSITION: Record<InfoId, number> = {
   demoninfo:  23,
 }
 
+/** Below this many players (Travellers not counted) the evil team is not told who is who, and gets no bluffs */
+export const MIN_PLAYERS_FOR_INFO = 7
+
 function specialStep(id: SpecialId): NightStep {
   return { type: 'special', id, label: SPECIAL_STEPS[id], reminder: '' }
 }
@@ -56,6 +59,20 @@ export function buildNightOrder(
 
   const metaOrder = night === 'first' ? script.metaFirstNight : script.metaOtherNight
   const roleById = new Map(allRoles.map((r) => [r.id, r]))
+  const scriptIds = new Set(script.roles.map((r) => r.id))
+  const number = (r: RoleBase) => r[roleField] ?? 0
+
+  // In play without being on the script: Fabled the Storyteller brought in, and the characters
+  // of players seated from the whole library (a Traveller, most of the time)
+  const offScript = [...inPlayIds]
+    .filter((id) => !scriptIds.has(id))
+    .map((id) => roleById.get(id))
+    .filter((r): r is RoleBase => r !== undefined)
+
+  // Minion info and Demon info: skipped in a game of 5 or 6. Shown while nobody is seated yet,
+  // and on the full sheet.
+  const seated = players.filter((p) => !p.roleId || roleById.get(p.roleId)?.team !== 'traveler').length
+  const withInfo = night === 'first' && (includeAll || seated === 0 || seated >= MIN_PLAYERS_FOR_INFO)
 
   // Fabled & Loric act right after dusk, before every player character (official night sheet)
   let storytellerRoles: RoleBase[]
@@ -72,6 +89,13 @@ export function buildNightOrder(
       const role = roleById.get(id)
       if (role && isShown(role)) listed.push(role)
     }
+    // The list cannot know the characters from outside the script: each goes before the first
+    // listed character numbered after it
+    for (const role of offScript) {
+      if (number(role) === 0 || listed.includes(role)) continue
+      const at = listed.findIndex((e) => typeof e !== 'string' && number(e) > number(role))
+      listed.splice(at === -1 ? listed.length : at, 0, role)
+    }
     storytellerRoles = listed.filter((e): e is RoleBase => typeof e !== 'string' && isStorytellerTeam(e.team))
     sequence = listed.filter((e) => typeof e === 'string' || !isStorytellerTeam(e.team))
     if (night === 'first') {
@@ -80,16 +104,10 @@ export function buildNightOrder(
       if (!sequence.includes('demoninfo')) sequence.splice(sequence.indexOf('minioninfo') + 1, 0, 'demoninfo')
     }
   } else {
-    const scriptIds = new Set(script.roles.map((r) => r.id))
-    // The Storyteller may bring in Fabled the script doesn't list
-    const offScript = storytellerRoleIds
-      .filter((id) => !scriptIds.has(id))
-      .map((id) => roleById.get(id))
-      .filter((r): r is RoleBase => r !== undefined)
     const ordered = [...script.roles.filter(isShown), ...offScript]
       .map((r) => roleById.get(r.id) ?? r)
-      .filter((r) => (r[roleField] ?? 0) > 0)
-      .sort((a, b) => (a[roleField] ?? 0) - (b[roleField] ?? 0))
+      .filter((r) => number(r) > 0)
+      .sort((a, b) => number(a) - number(b))
     storytellerRoles = ordered.filter((r) => isStorytellerTeam(r.team))
     sequence = []
     // On the first night, each info step goes before the first character numbered after it
@@ -102,6 +120,7 @@ export function buildNightOrder(
     }
     sequence.push(...pending)
   }
+  if (!withInfo) sequence = sequence.filter((e) => typeof e !== 'string')
 
   /** Who a character's step is about: its holders, and the players who only believe they hold it */
   const actorsOf = (roleId: string): NightActor[] =>

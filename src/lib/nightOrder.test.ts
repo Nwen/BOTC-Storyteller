@@ -22,10 +22,19 @@ const SCRIPT: LoadedScript = {
   roles: [IMP, WASHERWOMAN],
 }
 
-const PLAYERS: Player[] = [
+/** Seats without a character yet, to make a table of seven: below that there is no Minion info nor Demon info */
+function seven(players: Player[]): Player[] {
+  const fillers: Player[] = Array.from({ length: Math.max(0, 7 - players.length) }, (_, i) => ({
+    id: `f${i}`, name: `F${i}`, seatIndex: players.length + i, roleId: null, alignment: 'unknown',
+    isAlive: true, ghostVoteAvailable: true, reminders: [], notes: '',
+  }))
+  return [...players, ...fillers]
+}
+
+const PLAYERS: Player[] = seven([
   { id: 'p1', name: 'Alice', seatIndex: 0, roleId: 'imp', alignment: 'evil', isAlive: true, ghostVoteAvailable: true, reminders: [], notes: '' },
   { id: 'p2', name: 'Bob', seatIndex: 1, roleId: 'washerwoman', alignment: 'good', isAlive: true, ghostVoteAvailable: true, reminders: [], notes: '' },
-]
+])
 
 describe('buildNightOrder', () => {
   it('includes dusk, demoninfo/minioninfo, dawn on first night', () => {
@@ -101,7 +110,7 @@ function firstNight(ids: string[], opts: { meta?: string[]; storyteller?: string
       id: `p${i}`, name: `P${i}`, seatIndex: i, roleId: id, alignment: 'good',
       isAlive: true, ghostVoteAvailable: true, reminders: [], notes: '',
     }))
-  return buildNightOrder('first', script, players, BASE_ROLES, false, opts.storyteller ?? []).map((s) => s.id)
+  return buildNightOrder('first', script, seven(players), BASE_ROLES, false, opts.storyteller ?? []).map((s) => s.id)
 }
 
 describe('Minion info and Demon info on the first night', () => {
@@ -179,7 +188,7 @@ describe('who a night step is about', () => {
     isAlive: true, ghostVoteAvailable: true, reminders: [], notes: '', ...extra,
   })
   const night = (which: 'first' | 'other', players: Player[]) =>
-    buildNightOrder(which, script, players, BASE_ROLES)
+    buildNightOrder(which, script, seven(players), BASE_ROLES)
   const step = (which: 'first' | 'other', players: Player[], id: string) =>
     night(which, players).find((s) => s.id === id)
 
@@ -222,5 +231,50 @@ describe('who a night step is about', () => {
     const players = [seat('Alice', 'imp'), seat('Bob', 'poisoner', { isAlive: false })]
     expect(step('other', players, 'poisoner')?.actors).toEqual([{ playerId: 'bob', name: 'Bob', dead: true }])
     expect(step('other', players, 'imp')?.actors?.[0]?.dead).toBe(false)
+  })
+})
+
+// ─── Games of 5 and 6, Travellers, characters from outside the script ───────
+
+describe('small games and characters from outside the script', () => {
+  const script: LoadedScript = { meta: {}, roles: ['washerwoman', 'poisoner', 'imp'].map(role) }
+  const table = (roleIds: (string | null)[]): Player[] => roleIds.map((roleId, i) => ({
+    id: `p${i}`, name: `P${i}`, seatIndex: i, roleId, alignment: 'unknown',
+    isAlive: true, ghostVoteAvailable: true, reminders: [], notes: '',
+  }))
+  const first = (players: Player[], includeAll = false) =>
+    buildNightOrder('first', script, players, BASE_ROLES, includeAll).map((s) => s.id)
+
+  it('skip Minion info and Demon info with 5 or 6 players', () => {
+    const six = table(['washerwoman', 'poisoner', 'imp', null, null, null])
+    expect(first(six)).toEqual(['dusk', 'poisoner', 'washerwoman', 'dawn'])
+    expect(first([...six, ...table([null])])).toContain('minioninfo')
+  })
+
+  it('do not count Travellers to reach seven', () => {
+    const sixAndAThief = table(['washerwoman', 'poisoner', 'imp', null, null, null, 'thief'])
+    expect(first(sixAndAThief)).not.toContain('minioninfo')
+    expect(first(sixAndAThief)).not.toContain('demoninfo')
+  })
+
+  it('keep both steps on the full sheet and before anyone is seated', () => {
+    expect(first(table(['washerwoman', 'poisoner', 'imp', null, null]), true)).toContain('minioninfo')
+    expect(first([])).toEqual(['dusk', 'minioninfo', 'demoninfo', 'dawn'])
+  })
+
+  it('wake a Traveller from outside the script at its place, both nights', () => {
+    const players = table(['washerwoman', 'poisoner', 'imp', null, null, null, null, 'thief'])
+    expect(first(players)).toEqual(['dusk', 'thief', 'minioninfo', 'demoninfo', 'poisoner', 'washerwoman', 'dawn'])
+    const other = buildNightOrder('other', script, players, BASE_ROLES)
+    expect(other.map((s) => s.id)).toEqual(['dusk', 'thief', 'poisoner', 'imp', 'dawn'])
+    expect(other.find((s) => s.id === 'thief')?.actors?.map((a) => a.name)).toEqual(['P7'])
+  })
+
+  it('place it in an explicit night list too, before the first character numbered after it', () => {
+    const listed: LoadedScript = { ...script, metaOtherNight: ['dusk', 'imp', 'poisoner', 'dawn'] }
+    const players = table(['washerwoman', 'poisoner', 'imp', null, null, null, null, 'harlot'])
+    // Harlot is numbered before the Imp and the Poisoner: it opens the list
+    expect(buildNightOrder('other', listed, players, BASE_ROLES).map((s) => s.id))
+      .toEqual(['dusk', 'harlot', 'imp', 'poisoner', 'dawn'])
   })
 })

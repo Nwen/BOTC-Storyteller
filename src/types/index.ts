@@ -109,11 +109,22 @@ export type VoteChoice = 'yes' | 'no' | 'abstain' | null
 
 export interface Nomination {
   id: string
+  /**
+   * Absent for a nomination. « exile »: a call to exile a Traveller, which is neither a nomination
+   * nor an execution. « direct »: an execution without a vote (Virgin, Judge, Vizier…), kept here
+   * as the day's execution.
+   */
+  kind?: 'exile' | 'direct'
+  /** Who nominates, or calls for the exile. Empty for a direct execution. */
   nominatorId: string
   nomineeId: string
   votes: Record<string, VoteChoice>   // playerId → choice
   isResolved: boolean
   executed: boolean
+  /** The exile call succeeded */
+  exiled?: boolean
+  /** Storyteller's correction to the count of hands (Bureaucrat: a vote counts three times, Thief: negatively) */
+  adjust?: number
   /** Frozen when the vote closes: yes votes and the threshold at that moment */
   yesCount?: number
   threshold?: number

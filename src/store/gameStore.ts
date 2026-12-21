@@ -1,24 +1,25 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { nanoid } from '@/lib/nanoid'
-import { getTeamComposition } from '@/lib/teamComposition'
+import { dealRoles, type Deal } from '@/lib/deal'
+import { MAX_BLUFFS } from '@/lib/bluffs'
 import { hasFacade } from '@/lib/facadeRoles'
+import { ROLE_MAP } from '@/lib/scriptImport'
 import { scriptStorytellerRoleIds } from '@/lib/storytellerRoles'
 import { phaseLabel } from '@/lib/phaseLabel'
-import { countYesVotes, executionThreshold, onTheBlock, voteOutcome } from '@/lib/voteLogic'
+import { countYesVotes, isExile, isNomination, onTheBlock, thresholdFor, voteOutcome } from '@/lib/voteLogic'
 import { useNightStore } from './nightStore'
 import type {
   GameState, GamePhase, Player, Nomination, VoteChoice, LogEntry, LogEntryKind,
   LoadedScript, Alignment, ReminderToken, IconSource,
 } from '@/types'
 
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr]
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[a[i], a[j]] = [a[j], a[i]]
-  }
-  return a
+/** What « Deal at random » did, for the Storyteller to check */
+export interface DealReport extends Deal {
+  /** Seats left out of the deal: they already hold a Traveller */
+  travellers: number
+  /** Seats left without a character: the script has too few of a team */
+  unfilled: number
 }
 
 // ─── Actions ──────────────────────────────────────────────────────────────────
@@ -54,11 +55,17 @@ interface GameActions {
 
   // Nominations
   addNomination: (nominatorId: string, nomineeId: string) => void
+  /** Call for the exile of a Traveller: not a nomination, anyone may call, even a dead player */
+  callExile: (callerId: string, travellerId: string) => void
   recordVote: (nominationId: string, playerId: string, choice: VoteChoice) => void
-  /** End a vote: freeze its yes votes and threshold, log what it did to the block */
+  /** Correct the count of an open vote by hand (Bureaucrat, Thief…) */
+  adjustVote: (nominationId: string, delta: number) => void
+  /** End a vote: freeze its yes votes and threshold, log what it did to the block. An exile takes effect at once. */
   closeVote: (nominationId: string) => void
   /** Execute this nominee (the one on the block) */
   executeNominee: (nominationId: string) => void
+  /** Execute a player without a vote (Virgin, Judge, Vizier…): it is the day's execution all the same */
+  executePlayer: (playerId: string) => void
   clearNominations: () => void
 
   // Log
@@ -78,7 +85,8 @@ interface GameActions {
   setIconBaseUrl: (url: string) => void
 
   // Role assignment
-  randomizeRoles: () => void
+  /** Deal the script to the seats that hold no Traveller. Null when there is no composition for that many players. */
+  randomizeRoles: () => DealReport | null
 
   // Game control
   newGame: () => void
@@ -185,6 +193,8 @@ export const useGameStore = create<GameState & GameActions>()(
               ? { ...p, roleId, facadeRoleId: hasFacade(roleId) && roleId === p.roleId ? p.facadeRoleId ?? null : null }
               : p,
           ),
+          // A character in play is no longer a bluff
+          bluffs: s.bluffs.filter((b) => b !== roleId),
         })),
 
       setPlayerFacadeRole: (id, roleId) =>
@@ -196,15 +206,20 @@ export const useGameStore = create<GameState & GameActions>()(
         set((s) => ({ players: s.players.map((p) => p.id === id ? { ...p, alignment } : p) })),
 
       killPlayer: (id) => {
+        const player = get().players.find((p) => p.id === id)
+        // Executing or exiling someone already dead changes nothing
+        if (!player?.isAlive) return
         set((s) => ({
           players: s.players.map((p) => p.id === id ? { ...p, isAlive: false } : p),
         }))
-        const player = get().players.find((p) => p.id === id)
-        if (player) get().addLogEntry('player_death', `${player.name} died`)
+        get().addLogEntry('player_death', `${player.name} died`)
       },
 
+      // Back to life: the vote token comes back with it, for the next time they die
       revivePlayer: (id) =>
-        set((s) => ({ players: s.players.map((p) => p.id === id ? { ...p, isAlive: true } : p) })),
+        set((s) => ({
+          players: s.players.map((p) => p.id === id ? { ...p, isAlive: true, ghostVoteAvailable: true } : p),
+        })),
 
       spendGhostVote: (id) =>
         set((s) => ({
@@ -255,6 +270,24 @@ export const useGameStore = create<GameState & GameActions>()(
         get().addLogEntry('nomination', `${nom.name} nominated ${nee.name}`)
       },
 
+      callExile: (callerId, travellerId) => {
+        const { players } = get()
+        const caller = players.find((p) => p.id === callerId)
+        const traveller = players.find((p) => p.id === travellerId)
+        if (!caller || !traveller) return
+        const call: Nomination = {
+          id: nanoid(),
+          kind: 'exile',
+          nominatorId: callerId,
+          nomineeId: travellerId,
+          votes: {},
+          isResolved: false,
+          executed: false,
+        }
+        set((s) => ({ nominations: [...s.nominations, call] }))
+        get().addLogEntry('nomination', `${caller.name} called for the exile of ${traveller.name}`)
+      },
+
       recordVote: (nominationId, playerId, choice) =>
         set((s) => ({
           nominations: s.nominations.map((n) =>
@@ -264,12 +297,36 @@ export const useGameStore = create<GameState & GameActions>()(
           ),
         })),
 
+      adjustVote: (nominationId, delta) =>
+        set((s) => ({
+          nominations: s.nominations.map((n) =>
+            n.id === nominationId && isNomination(n) && !n.isResolved
+              ? { ...n, adjust: (n.adjust ?? 0) + delta }
+              : n,
+          ),
+        })),
+
       closeVote: (nominationId) => {
         const { nominations, players } = get()
         const nom = nominations.find((n) => n.id === nominationId)
         if (!nom || nom.isResolved) return
         const yes = countYesVotes(nom, players)
-        const threshold = executionThreshold(players)
+        const threshold = thresholdFor(nom, players)
+        const nominee = players.find((p) => p.id === nom.nomineeId)?.name ?? '?'
+        if (isExile(nom)) {
+          // Not a vote: no token is spent, the block is untouched, and the Traveller dies at once
+          const exiled = yes >= threshold
+          set((s) => ({
+            nominations: s.nominations.map((n) =>
+              n.id === nominationId ? { ...n, isResolved: true, yesCount: yes, threshold, exiled } : n,
+            ),
+          }))
+          get().addLogEntry('vote_result', exiled
+            ? `${nominee} is exiled (${yes} of ${players.length} players)`
+            : `Exile of ${nominee} fails: ${yes}, ${threshold} needed`)
+          if (exiled) get().killPlayer(nom.nomineeId)
+          return
+        }
         const outcome = voteOutcome(yes, threshold, onTheBlock(nominations, players))
         // A dead player who raised their hand has used their ghost vote (counted above, before it goes)
         const ghosts = players.filter((p) => !p.isAlive && p.ghostVoteAvailable && nom.votes[p.id] === 'yes')
@@ -280,7 +337,6 @@ export const useGameStore = create<GameState & GameActions>()(
           ),
           players: s.players.map((p) => (spent.has(p.id) ? { ...p, ghostVoteAvailable: false } : p)),
         }))
-        const nominee = players.find((p) => p.id === nom.nomineeId)?.name ?? '?'
         const what = {
           below: `not enough (${threshold} needed)`,
           short: 'fewer than the player on the block',
@@ -305,6 +361,24 @@ export const useGameStore = create<GameState & GameActions>()(
         get().addLogEntry('execution', `${nominee.name} was executed`)
       },
 
+      executePlayer: (playerId) => {
+        const { nominations, players } = get()
+        const player = players.find((p) => p.id === playerId)
+        if (!player || nominations.some((n) => n.executed)) return
+        const execution: Nomination = {
+          id: nanoid(),
+          kind: 'direct',
+          nominatorId: '',
+          nomineeId: playerId,
+          votes: {},
+          isResolved: true,
+          executed: true,
+        }
+        set((s) => ({ nominations: [...s.nominations, execution] }))
+        get().killPlayer(playerId)
+        get().addLogEntry('execution', `${player.name} was executed without a vote${player.isAlive ? '' : ' (already dead)'}`)
+      },
+
       clearNominations: () => set({ nominations: [] }),
 
       // ── Log ──
@@ -316,7 +390,8 @@ export const useGameStore = create<GameState & GameActions>()(
 
       // ── Notes / bluffs ──
       setGlobalNotes: (notes) => set({ globalNotes: notes }),
-      addBluff: (roleId) => set((s) => ({ bluffs: [...new Set([...s.bluffs, roleId])] })),
+      addBluff: (roleId) =>
+        set((s) => (s.bluffs.includes(roleId) || s.bluffs.length >= MAX_BLUFFS ? s : { bluffs: [...s.bluffs, roleId] })),
       removeBluff: (roleId) => set((s) => ({ bluffs: s.bluffs.filter((b) => b !== roleId) })),
 
       // ── Fabled & Loric ──
@@ -332,33 +407,28 @@ export const useGameStore = create<GameState & GameActions>()(
       // ── Role assignment ──
       randomizeRoles: () => {
         const { script, players } = get()
-        if (!script || players.length === 0) return
-        const comp = getTeamComposition(players.length)
-        if (!comp) return
+        if (!script || players.length === 0) return null
+        const teamOf = (roleId: string | null) =>
+          roleId ? (script.roles.find((r) => r.id === roleId) ?? ROLE_MAP.get(roleId))?.team : undefined
+        // Travellers are not on the setup sheet: they keep their character and their seat is not dealt
+        const seats = players.filter((p) => teamOf(p.roleId) !== 'traveler')
+        const deal = dealRoles(script.roles, seats.length)
+        if (!deal) return null
 
-        const byTeam = {
-          townsfolk: shuffle(script.roles.filter((r) => r.team === 'townsfolk')),
-          outsider:  shuffle(script.roles.filter((r) => r.team === 'outsider')),
-          minion:    shuffle(script.roles.filter((r) => r.team === 'minion')),
-          demon:     shuffle(script.roles.filter((r) => r.team === 'demon')),
-        }
-
-        const picked = shuffle([
-          ...byTeam.townsfolk.slice(0, comp.townsfolk),
-          ...byTeam.outsider.slice(0, comp.outsiders),
-          ...byTeam.minion.slice(0, comp.minions),
-          ...byTeam.demon.slice(0, comp.demons),
-        ])
-
+        const dealt = new Map(seats.map((p, i) => [p.id, deal.roles[i]]))
         set({
-          players: players.map((p, i) => {
-            const role = picked[i]
-            if (!role) return p
+          players: players.map((p) => {
+            if (!dealt.has(p.id)) return p
+            const role = dealt.get(p.id)
+            if (!role) return { ...p, roleId: null, facadeRoleId: null, alignment: 'unknown' }
             const alignment: Alignment =
               role.team === 'townsfolk' || role.team === 'outsider' ? 'good' : 'evil'
             return { ...p, roleId: role.id, facadeRoleId: null, alignment }
           }),
+          // The bluffs were chosen for the previous deal: some would now be in play
+          bluffs: [],
         })
+        return { ...deal, travellers: players.length - seats.length, unfilled: seats.length - deal.roles.length }
       },
 
       // ── Game control ──

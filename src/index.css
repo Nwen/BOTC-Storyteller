@@ -235,6 +235,8 @@
     min-height: 40px; padding: 6px 13px; font-size: 14px;
   }
   .b-btn.small { min-height: 40px; padding: 6px 13px; font-size: 14px; }
+  /* − and + around a count */
+  .b-btn.b-step-btn { min-height: 34px; min-width: 34px; padding: 4px; }
   .b-btn.wide { width: 100%; min-height: 50px; }
 
   .b-link {
@@ -521,6 +523,8 @@
   .b-seat.nominee .b-coin::after { border: 2px solid #ef5960; box-shadow: 0 0 22px #ef596088; }
   .b-seat.awake .b-coin::after, .b-seat.turn .b-coin::after { border: 2px solid #f3cb83; animation: b-candle-ring 2.4s ease-in-out infinite; }
   .b-seat.turn > .name, .b-seat.awake > .name { color: #ffdc99; }
+  /* Shown to whoever is awake, without being woken (the Demon at Minion info) */
+  .b-seat.pointed .b-coin::after { border: 2px dashed #f3cb83; }
   .b-seat.picked .b-coin::after { border: 2px solid var(--color-brass); background: #e2bd8222; }
   .b-pick {
     position: absolute; top: -7px; right: -7px; display: grid; place-items: center; width: 22px; height: 22px;
@@ -631,6 +635,7 @@
   .b-legend li { display: flex; align-items: center; gap: 9px; }
   .b-legend .lg { width: 15px; height: 15px; border-radius: 50%; flex: none; }
   .b-legend .lg.awake { border: 2px solid #f3cb83; box-shadow: 0 0 8px #e2bd82aa; }
+  .b-legend .lg.pointed { border: 2px dashed #f3cb83; }
   .b-legend .lg.pick { background: var(--color-brass); }
   .b-legend .lg.dead { border: 2px solid #969ba9; opacity: .6; }
   .b-navbar { display: flex; gap: 10px; padding: 11px var(--edge); background: #10121b; border-top: 1px solid #3a3b46; }

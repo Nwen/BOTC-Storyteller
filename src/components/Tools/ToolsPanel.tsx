@@ -9,9 +9,10 @@ import type { ToolsTab } from '@/store/uiStore'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useInfoStore } from '@/store/infoStore'
-import { useRolePool } from '@/hooks/useRolePool'
+import { useRolePool, useSeatCounts } from '@/hooks/useRolePool'
 import { resolveRoleText } from '@/lib/roleResolution'
-import { getTeamComposition, getAllCompositions } from '@/lib/teamComposition'
+import { MAX_PLAYERS, getTeamComposition, getAllCompositions } from '@/lib/teamComposition'
+import { MAX_BLUFFS, bluffChoices } from '@/lib/bluffs'
 import { ROLE_MAP } from '@/lib/scriptImport'
 import { CharacterIcon } from '@/components/ui/CharacterIcon'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -98,16 +99,16 @@ function BluffsTab() {
   const { editOverrides, locales, activeLocale } = useLibraryStore()
 
   // Good-team roles from the script that are not currently assigned to any player
-  const inPlayIds = new Set(players.map((p) => p.roleId).filter(Boolean) as string[])
-  const goodRoles = (script?.roles ?? []).filter(
-    (r) => (r.team === 'townsfolk' || r.team === 'outsider') && !inPlayIds.has(r.id),
-  )
+  const goodRoles = bluffChoices(script, players)
+  const full = bluffs.length >= MAX_BLUFFS
 
   return (
     <div className="h-full flex flex-col">
       <div className="px-[var(--edge)] py-4 border-b border-gray-700 shrink-0">
         <SectionTitle>Demon bluffs</SectionTitle>
-        <p className="b-sub text-[14px]">Good characters not in play, shown to the Demon.</p>
+        <p className="b-sub text-[14px]">
+          Three good characters not in play, shown to the Demon. {bluffs.length} of {MAX_BLUFFS} chosen.
+        </p>
         <div className="flex flex-wrap gap-2 mt-3">
           {bluffs.map((id) => {
             const role = script?.roles.find((r) => r.id === id) ?? ROLE_MAP.get(id)
@@ -125,9 +126,9 @@ function BluffsTab() {
         </div>
       </div>
       <div className="flex-1 scrollable px-[var(--edge)] py-4">
-        <p className="b-eyebrow mb-2">Tap to add or remove</p>
+        <p className="b-eyebrow mb-2">{full ? 'Three chosen: remove one to pick another' : 'Tap to add or remove'}</p>
         <div className="b-menu">
-          {goodRoles.map((role) => {
+          {goodRoles.map(({ role, believedBy }) => {
             const res = resolveRoleText(role, editOverrides, locales, activeLocale)
             const already = bluffs.includes(role.id)
             return (
@@ -135,12 +136,17 @@ function BluffsTab() {
                 key={role.id}
                 onClick={() => already ? removeBluff(role.id) : addBluff(role.id)}
                 aria-pressed={already}
-                className={already ? '!border-yellow-500 !bg-[#2a2420]' : ''}
+                disabled={full && !already}
+                className={`disabled:opacity-40 ${already ? '!border-yellow-500 !bg-[#2a2420]' : ''}`}
               >
                 <CharacterIcon role={role} size={36} />
                 <span className="grow">
                   <b className="block font-semibold">{res.displayName}</b>
-                  <small className="block text-gray-400 truncate">{res.displayAbility}</small>
+                  {believedBy.length > 0 ? (
+                    <small className="block text-orange-300">{believedBy.join(', ')} thinks they are this character: a risky bluff.</small>
+                  ) : (
+                    <small className="block text-gray-400 truncate">{res.displayAbility}</small>
+                  )}
                 </span>
               </button>
             )
@@ -152,8 +158,9 @@ function BluffsTab() {
 }
 
 function SetupTab() {
-  const { script, players } = useGameStore()
-  const playerCount = players.length
+  const { script } = useGameStore()
+  // Travellers sit at the table but are not on the setup sheet
+  const { players: playerCount, travellers } = useSeatCounts()
   const comp = getTeamComposition(playerCount)
   const allComps = getAllCompositions()
 
@@ -162,7 +169,9 @@ function SetupTab() {
   return (
     <div className="scrollable h-full px-[var(--edge)] py-5 space-y-7">
       <div>
-        <SectionTitle>This game · {playerCount} players</SectionTitle>
+        <SectionTitle>
+          This game · {playerCount} players{travellers > 0 ? ` + ${travellers} Traveller${travellers === 1 ? '' : 's'}` : ''}
+        </SectionTitle>
         {comp ? (
           <div className="grid grid-cols-4 gap-2">
             {[
@@ -178,7 +187,11 @@ function SetupTab() {
             ))}
           </div>
         ) : (
-          <p className="text-gray-500">Add players to see the composition.</p>
+          <p className="text-gray-500">
+            {playerCount > MAX_PLAYERS
+              ? `The setup sheet stops at ${MAX_PLAYERS} players: the ${playerCount - MAX_PLAYERS} extra must play Travellers. Give them a Traveller character in the grimoire.`
+              : 'Add at least 5 players to see the composition.'}
+          </p>
         )}
       </div>
 

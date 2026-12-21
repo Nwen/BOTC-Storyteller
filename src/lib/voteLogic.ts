@@ -6,7 +6,24 @@ export function executionThreshold(players: Player[]): number {
   return Math.ceil(living / 2)
 }
 
-/** Count yes votes for a nomination */
+/** A nomination for execution: not an exile call, not an execution without a vote */
+export const isNomination = (n: Nomination): boolean => !n.kind
+export const isExile = (n: Nomination): boolean => n.kind === 'exile'
+
+/** An exile needs the support of half of all the players, dead ones and Travellers included */
+export function exileThreshold(players: Player[]): number {
+  return Math.ceil(players.length / 2)
+}
+
+/** What this vote needs: half of the living for an execution, half of everyone for an exile */
+export function thresholdFor(nomination: Nomination, players: Player[]): number {
+  return isExile(nomination) ? exileThreshold(players) : executionThreshold(players)
+}
+
+/**
+ * Count yes votes for a nomination, with the Storyteller's correction.
+ * For an exile: everyone who supports it, dead or alive, vote token or not.
+ */
 export function countYesVotes(nomination: Nomination, players: Player[]): number {
   let count = 0
   for (const [playerId, choice] of Object.entries(nomination.votes)) {
@@ -14,10 +31,10 @@ export function countYesVotes(nomination: Nomination, players: Player[]): number
     const player = players.find((p) => p.id === playerId)
     if (!player) continue
     // Dead players may only vote if ghost vote is available
-    if (!player.isAlive && !player.ghostVoteAvailable) continue
+    if (!isExile(nomination) && !player.isAlive && !player.ghostVoteAvailable) continue
     count++
   }
-  return count
+  return Math.max(0, count + (nomination.adjust ?? 0))
 }
 
 /** Yes votes of a nomination: as counted when its vote closed, the live count while it is open */
@@ -41,7 +58,7 @@ export interface Block {
  */
 export function onTheBlock(nominations: Nomination[], players: Player[]): Block {
   const qualifying = nominations.filter(
-    (n) => n.isResolved && votesFor(n, players) >= (n.threshold ?? executionThreshold(players)),
+    (n) => isNomination(n) && n.isResolved && votesFor(n, players) >= (n.threshold ?? executionThreshold(players)),
   )
   const votes = Math.max(0, ...qualifying.map((n) => votesFor(n, players)))
   const leaders = qualifying.filter((n) => votesFor(n, players) === votes)
@@ -72,19 +89,33 @@ export function eligibleVoters(players: Player[]): Player[] {
     .filter((p) => p.isAlive || p.ghostVoteAvailable)
 }
 
-/** Check if a player can nominate another player today */
+/** Who has a say in this vote: for an exile, every player */
+export function votersFor(nomination: Nomination, players: Player[]): Player[] {
+  return isExile(nomination) ? [...players].sort((a, b) => a.seatIndex - b.seatIndex) : eligibleVoters(players)
+}
+
+/**
+ * Check if a player can nominate another player today (themself included).
+ * Exile calls and executions without a vote are not nominations: they do not count here.
+ */
 export function canNominate(
   nominatorId: string,
   nomineeId: string,
   nominations: Nomination[],
 ): { allowed: boolean; reason?: string } {
-  if (nominations.some((n) => n.nominatorId === nominatorId)) {
+  const today = nominations.filter(isNomination)
+  if (today.some((n) => n.nominatorId === nominatorId)) {
     return { allowed: false, reason: 'This player has already nominated today' }
   }
-  if (nominations.some((n) => n.nomineeId === nomineeId)) {
+  if (today.some((n) => n.nomineeId === nomineeId)) {
     return { allowed: false, reason: 'This player has already been nominated today' }
   }
   return { allowed: true }
+}
+
+/** Each Traveller can be called to be exiled once per day */
+export function canCallExile(travellerId: string, nominations: Nomination[]): boolean {
+  return !nominations.some((n) => isExile(n) && n.nomineeId === travellerId)
 }
 
 export function nextVoter(
@@ -93,9 +124,9 @@ export function nextVoter(
   nominationId: string,
   afterSeatIndex: number,
 ): Player | null {
-  const eligible = eligibleVoters(players)
   const nomination = nominations.find((n) => n.id === nominationId)
   if (!nomination) return null
+  const eligible = votersFor(nomination, players)
 
   const voted = new Set(Object.keys(nomination.votes).filter((id) => nomination.votes[id] !== null))
   return eligible.find((p) => p.seatIndex > afterSeatIndex && !voted.has(p.id)) ?? null

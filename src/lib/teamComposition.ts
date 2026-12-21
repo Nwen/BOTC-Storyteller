@@ -1,5 +1,8 @@
 import type { TeamComposition } from '@/types'
 
+/** The setup sheet stops at 15 players: anyone beyond that plays a Traveller */
+export const MAX_PLAYERS = 15
+
 const TABLE: Record<number, TeamComposition> = {
   5:  { townsfolk: 3, outsiders: 0, minions: 1, demons: 1 },
   6:  { townsfolk: 3, outsiders: 1, minions: 1, demons: 1 },
@@ -14,24 +17,11 @@ const TABLE: Record<number, TeamComposition> = {
   15: { townsfolk: 9, outsiders: 2, minions: 3, demons: 1 },
 }
 
+/** Composition for this many players, Travellers not counted. Null below 5 and above 15. */
 export function getTeamComposition(playerCount: number): TeamComposition | null {
-  if (playerCount in TABLE) return TABLE[playerCount]!
-  // Extrapolate for 16-20 using the same pattern
-  if (playerCount >= 16 && playerCount <= 20) {
-    const extra = playerCount - 15
-    return {
-      townsfolk: 9 + extra,
-      outsiders: (extra % 3 === 1 ? 0 : extra % 3 === 2 ? 1 : 2),
-      minions: 3,
-      demons: 1,
-    }
-  }
-  return null
+  return TABLE[playerCount] ?? null
 }
 
 export function getAllCompositions(): Array<{ players: number } & TeamComposition> {
-  return Array.from({ length: 16 }, (_, i) => i + 5).map((p) => ({
-    players: p,
-    ...(getTeamComposition(p) ?? { townsfolk: 0, outsiders: 0, minions: 0, demons: 0 }),
-  }))
+  return Object.entries(TABLE).map(([players, comp]) => ({ players: Number(players), ...comp }))
 }

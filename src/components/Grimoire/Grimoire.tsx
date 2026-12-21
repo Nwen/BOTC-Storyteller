@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
 import { Dices, Hand, UserPlus, Users } from 'lucide-react'
-import { useGameStore } from '@/store/gameStore'
+import { useGameStore, type DealReport } from '@/store/gameStore'
 import { useUiStore } from '@/store/uiStore'
-import type { LoadedScript, Player } from '@/types'
+import { useSeatCounts } from '@/hooks/useRolePool'
+import { MAX_PLAYERS } from '@/lib/teamComposition'
+import type { LoadedScript } from '@/types'
 import { TownSquare } from './TownSquare'
 import { PlayerDetail } from './PlayerDetail'
 
@@ -43,7 +45,9 @@ function GrimoireDock() {
   const { players, phase, script, addPlayer, randomizeRoles } = useGameStore()
   const rolesHidden = useUiStore((s) => s.rolesHidden)
   const [newName, setNewName] = useState('')
+  const [deal, setDeal] = useState<DealReport | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const seats = useSeatCounts()
 
   const handleAdd = () => {
     const name = newName.trim()
@@ -70,8 +74,9 @@ function GrimoireDock() {
             <UserPlus size={19} />Add
           </button>
         </form>
-        {phase === 'setup' && <RandomButton players={players} script={script} onRandom={randomizeRoles} />}
+        {phase === 'setup' && <RandomButton seats={seats.players} script={script} onRandom={() => setDeal(randomizeRoles())} />}
       </div>
+      {phase === 'setup' && deal && <DealNote deal={deal} />}
       {players.length > 0 && (
         <p className="b-sub text-[14px] flex items-center gap-2">
           <Hand size={16} className="text-yellow-400 shrink-0" />
@@ -84,15 +89,38 @@ function GrimoireDock() {
   )
 }
 
-function RandomButton({ players, script, onRandom }: Readonly<{
-  players: Player[]
+/** What the deal did: the Outsider changes it applied, and what it leaves to the Storyteller */
+function DealNote({ deal }: Readonly<{ deal: DealReport }>) {
+  const { townsfolk, outsiders, minions, demons } = deal.composition
+  const signed = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n)} Outsider${Math.abs(n) === 1 ? '' : 's'}`
+  return (
+    <p className="b-sub text-[14px]" role="status">
+      Dealt {townsfolk} Townsfolk, {outsiders} Outsider{outsiders === 1 ? '' : 's'}, {minions} Minion{minions === 1 ? '' : 's'}, {demons} Demon.
+      {deal.changes.map(({ role, change }) => (
+        <span key={role.id}> <b className="text-gray-100">{role.name}</b>: {signed(change)}.</span>
+      ))}
+      {deal.travellers > 0 && <> {deal.travellers} Traveller{deal.travellers === 1 ? '' : 's'} left as seated.</>}
+      {deal.manual.length > 0 && (
+        <> Setup left to you: <b className="text-orange-300">{deal.manual.map((r) => r.name).join(', ')}</b>.</>
+      )}
+      {deal.unfilled > 0 && (
+        <> <b className="text-orange-300">{deal.unfilled} seat{deal.unfilled === 1 ? '' : 's'} without a character</b>: the script is too short.</>
+      )}
+    </p>
+  )
+}
+
+function RandomButton({ seats, script, onRandom }: Readonly<{
+  /** Players to deal to: Travellers already seated are not counted */
+  seats: number
   script: LoadedScript | null
   onRandom: () => void
 }>) {
-  const canRandom = script !== null && players.length >= 5
+  const canRandom = script !== null && seats >= 5 && seats <= MAX_PLAYERS
   let title = 'Randomly assign roles by team composition'
   if (script === null) title = 'Load a script first'
-  else if (players.length < 5) title = 'Need at least 5 players'
+  else if (seats < 5) title = 'Need at least 5 players'
+  else if (seats > MAX_PLAYERS) title = `No more than ${MAX_PLAYERS} players: give the extra ones a Traveller character first`
 
   return (
     <button onClick={onRandom} disabled={!canRandom} className="b-btn outline" title={title}>
