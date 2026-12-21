@@ -1,6 +1,7 @@
 import { useMemo, useEffect, useRef } from 'react'
 import {
-  ArrowLeft, ArrowRight, Check, Eye, MoonStar, NotebookText, RotateCcw, Sun, Sunrise, Sunset, UserRound, Users, Flame,
+  ArrowLeft, ArrowRight, Check, Eye, MoonStar, NotebookText, RotateCcw, Skull, Sun, Sunrise, Sunset, UserRound, Users, Flame,
+  VenetianMask,
 } from 'lucide-react'
 import { useGameStore } from '@/store/gameStore'
 import { useLibraryStore } from '@/store/libraryStore'
@@ -14,7 +15,7 @@ import { getTemplateForCharacter, getTemplateById, expandTemplateForGame } from 
 import { useRolePool, useDemonPlayerId, useMinionPlayerIds } from '@/hooks/useRolePool'
 import { Medal } from '@/components/ui/Medal'
 import { ClockRing, Seat } from '@/components/Grimoire/Seat'
-import type { NightStep, RoleBase } from '@/types'
+import type { NightActor, NightStep, RoleBase } from '@/types'
 
 /** Info templates backing the non-character night steps */
 const SPECIAL_TEMPLATES: Record<string, string[]> = {
@@ -39,6 +40,38 @@ function StepCoin({ step, role, size }: Readonly<{ step: NightStep; role: RoleBa
     <span className="b-phasecoin" style={{ '--coin': `${size}px` } as React.CSSProperties}>
       <Icon size={Math.round(size * 0.46)} />
     </span>
+  )
+}
+
+/** A step whose every holder is dead: nobody wakes, unless the ability says otherwise */
+const isAsleep = (step: NightStep) => !!step.actors?.length && step.actors.every((a) => a.dead)
+
+/** « Lucie, Marc » with the dead struck through and the real character of those who only believe */
+function ActorNames({ actors }: Readonly<{ actors: NightActor[] }>) {
+  return (
+    <>
+      {actors.map((a, i) => (
+        <span key={a.playerId}>
+          {i > 0 && ', '}
+          {a.dead ? <s>{a.name}</s> : a.name}
+          {a.realRole && ` · ${a.realRole}`}
+        </span>
+      ))}
+    </>
+  )
+}
+
+/** « Lucie and Marc », names in bold */
+function NameList({ actors }: Readonly<{ actors: NightActor[] }>) {
+  return (
+    <>
+      {actors.map((a, i) => (
+        <span key={a.playerId}>
+          {i > 0 && (i === actors.length - 1 ? ' and ' : ', ')}
+          <b>{a.name}</b>
+        </span>
+      ))}
+    </>
   )
 }
 
@@ -120,9 +153,9 @@ export function NightRunner() {
     if (!step) return new Set<string>()
     if (step.id === 'minioninfo') return new Set([...minionPlayerIds, ...(demonPlayerId ? [demonPlayerId] : [])])
     if (step.id === 'demoninfo') return new Set(demonPlayerId ? [demonPlayerId] : [])
-    if (step.type !== 'role') return new Set<string>()
-    return new Set(players.filter((p) => p.roleId === step.id).map((p) => p.id))
-  }, [step, players, minionPlayerIds, demonPlayerId])
+    // The dead stay asleep: their seat is not lit
+    return new Set((step.actors ?? []).filter((a) => !a.dead).map((a) => a.playerId))
+  }, [step, minionPlayerIds, demonPlayerId])
 
   const onNext = () => {
     if (!step) return
@@ -171,7 +204,12 @@ export function NightRunner() {
       ).filter((t) => t !== undefined)
     : []
 
-  const awake = players.filter((p) => awakeIds.has(p.id))
+  const actors = step?.actors ?? []
+  const living = actors.filter((a) => !a.dead)
+  const dead = actors.filter((a) => a.dead)
+  const believers = living.filter((a) => a.realRole)
+  // Sheets within reach: whoever is awake, and the dead holders too (to bring one back, to check a reminder)
+  const concerned = players.filter((p) => awakeIds.has(p.id) || actors.some((a) => a.playerId === p.id))
 
   return (
     <div className="b-night h-full grid grid-rows-[auto_minmax(0,1fr)_auto_auto]">
@@ -183,12 +221,13 @@ export function NightRunner() {
             <button
               key={s.id + String(i)}
               onClick={() => setCurrentStep(i)}
-              className={`${i === currentStep ? 'now' : ''} ${checked.has(i) ? 'checked' : ''}`}
+              className={`${i === currentStep ? 'now' : ''} ${checked.has(i) ? 'checked' : ''} ${isAsleep(s) ? 'asleep' : ''}`}
               aria-current={i === currentStep ? 'step' : undefined}
             >
               <StepCoin step={s} role={r} size={30} />
               <b>{s.label}</b>
-              <small>{s.players?.length ? s.players.join(', ') : s.type === 'special' ? 'Storyteller' : 'Not in play'}</small>
+              <small>{s.actors?.length ? <ActorNames actors={s.actors} /> : s.type === 'special' ? 'Storyteller' : 'Not in play'}</small>
+              {isAsleep(s) && <span className="shroud" title="Dead"><Skull size={13} /></span>}
               {checked.has(i) && <span className="tick"><Check size={12} strokeWidth={3} /></span>}
             </button>
           )
@@ -203,13 +242,32 @@ export function NightRunner() {
             <StepCoin step={step} role={role} size={76} />
             <div className="min-w-0">
               <h2 className={step.type === 'special' ? 'text-yellow-400' : ''}>{step.label}</h2>
-              {step.players && step.players.length > 0 ? (
-                <p>Awake: <b>{step.players.join(', ')}</b></p>
-              ) : step.type === 'role' ? (
+              {living.length > 0 ? (
+                <p>Awake: <NameList actors={living} /></p>
+              ) : step.type === 'role' && actors.length === 0 ? (
                 <p>Nobody holds this character: pretend to wake someone, or skip.</p>
               ) : null}
             </div>
           </div>
+
+          {dead.length > 0 && (
+            <p className="b-nightnote">
+              <Skull size={18} />
+              <span>
+                <NameList actors={dead} /> {dead.length === 1 ? 'is' : 'are'} dead: no waking, unless this ability
+                still works when dead.
+              </span>
+            </p>
+          )}
+          {believers.map((a) => (
+            <p key={a.playerId} className="b-nightnote">
+              <VenetianMask size={18} />
+              <span>
+                <b>{a.name}</b> is the {a.realRole} and only believes they are the {step.label}: run the step as
+                usual. The ability does nothing, and what you tell them can be false.
+              </span>
+            </p>
+          ))}
 
           {(step.reminder || SPECIAL_HINTS[step.id]) && (
             <p className="b-instruction">{step.reminder || SPECIAL_HINTS[step.id]}</p>
@@ -228,7 +286,7 @@ export function NightRunner() {
             </div>
           )}
 
-          {(templates.length > 0 || awake.length > 0) && (
+          {(templates.length > 0 || concerned.length > 0) && (
             <div className="flex flex-wrap gap-2">
               {templates.map((tpl) => (
                 <button
@@ -246,7 +304,7 @@ export function NightRunner() {
                   {templates.length > 1 ? tpl.label : 'Show info'}
                 </button>
               ))}
-              {awake.map((p) => (
+              {concerned.map((p) => (
                 <button key={p.id} className="b-btn ghost small" onClick={() => openPlayer(p.id)} title="Open this player's sheet in the grimoire">
                   <UserRound size={17} />{p.name}
                 </button>

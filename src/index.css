@@ -607,6 +607,12 @@
   .b-strip b { font-size: 13px; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .b-strip small { font-size: 12px; line-height: 1.2; color: var(--color-secondary); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .b-strip .tick { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #9e8258; color: var(--color-ink); }
+  /* Every holder of the character is dead */
+  .b-strip > .asleep:not(.now) { opacity: .5; }
+  .b-strip .shroud { position: absolute; top: 6px; left: 7px; display: grid; place-items: center; color: #969ba9; }
+  .b-nightnote { display: flex; align-items: flex-start; gap: 10px; font-size: 15.5px; line-height: 1.45; color: var(--color-secondary); }
+  .b-nightnote svg { flex: none; margin-top: 2px; color: #969ba9; }
+  .b-nightnote b { color: var(--color-paper); }
   .b-step {
     min-height: 0; overflow: auto; padding: 14px var(--edge) 16px; display: flex; flex-direction: column; gap: 12px;
     background: radial-gradient(ellipse at 30% 0%, #1c1f2c, transparent 70%);

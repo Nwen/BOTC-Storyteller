@@ -181,8 +181,8 @@ export const useGameStore = create<GameState & GameActions>()(
         set((s) => ({
           players: s.players.map((p) =>
             p.id === id
-              // A façade only means something for the roles that have one
-              ? { ...p, roleId, facadeRoleId: hasFacade(roleId) ? p.facadeRoleId ?? null : null }
+              // A façade belongs to the role it was picked for: another role starts without one
+              ? { ...p, roleId, facadeRoleId: hasFacade(roleId) && roleId === p.roleId ? p.facadeRoleId ?? null : null }
               : p,
           ),
         })),

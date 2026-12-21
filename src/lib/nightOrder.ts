@@ -1,5 +1,6 @@
-import type { RoleBase, NightStep, LoadedScript, Player } from '@/types'
+import type { RoleBase, NightActor, NightStep, LoadedScript, Player } from '@/types'
 import { isStorytellerTeam } from './storytellerRoles'
+import { actedFacadeId } from './facadeRoles'
 
 const SPECIAL_STEPS = {
   dusk:       'Dusk',
@@ -45,9 +46,10 @@ export function buildNightOrder(
   const roleField = night === 'first' ? 'firstNight' : 'otherNight'
   const reminderField = night === 'first' ? 'firstNightReminder' : 'otherNightReminder'
 
-  // Characters actually in play
+  // Characters actually in play, and those a Drunk or a Marionette believes they are:
+  // they wake at that character's place, or not waking them gives them away
   const inPlayIds = new Set([
-    ...(players.map((p) => p.roleId).filter(Boolean) as string[]),
+    ...players.flatMap((p) => [p.roleId, actedFacadeId(p.roleId, p.facadeRoleId)]).filter((id): id is string => !!id),
     ...storytellerRoleIds,
   ])
   const isShown = (r: RoleBase) => includeAll || inPlayIds.has(r.id)
@@ -101,6 +103,16 @@ export function buildNightOrder(
     sequence.push(...pending)
   }
 
+  /** Who a character's step is about: its holders, and the players who only believe they hold it */
+  const actorsOf = (roleId: string): NightActor[] =>
+    players.flatMap((p) => {
+      const believes = p.roleId !== roleId && actedFacadeId(p.roleId, p.facadeRoleId) === roleId
+      if (p.roleId !== roleId && !believes) return []
+      const actor: NightActor = { playerId: p.id, name: p.name, dead: !p.isAlive }
+      if (believes && p.roleId) actor.realRole = roleById.get(p.roleId)?.name ?? p.roleId
+      return [actor]
+    })
+
   const steps: NightStep[] = [specialStep('dusk')]
 
   for (const role of storytellerRoles) {
@@ -117,7 +129,7 @@ export function buildNightOrder(
       id: entry.id,
       label: entry.name,
       reminder: entry[reminderField] ?? '',
-      players: players.filter((p) => p.roleId === entry.id).map((p) => p.name),
+      actors: actorsOf(entry.id),
     })
   }
 

@@ -20,9 +20,11 @@ interface Props {
   takenRoleIds?: ReadonlySet<string>
   /** The teams this pick is expected from: listed first, the other teams greyed out (still selectable) */
   preferredTeams?: Team[]
+  /** Heading of the picker, when it is not the player's own character being picked */
+  title?: string
 }
 
-export function CharacterPicker({ open, onClose, onSelect, currentRoleId, takenRoleIds, preferredTeams }: Props) {
+export function CharacterPicker({ open, onClose, onSelect, currentRoleId, takenRoleIds, preferredTeams, title = 'Assign Character' }: Props) {
   const [search, setSearch] = useState('')
   const script = useGameStore((s) => s.script)
   const customRoles = useLibraryStore((s) => s.customRoles)
@@ -67,7 +69,7 @@ export function CharacterPicker({ open, onClose, onSelect, currentRoleId, takenR
   })).filter((g) => g.roles.length > 0)
 
   return (
-    <Modal open={open} onClose={onClose} title="Assign Character" className="w-[480px] max-w-full">
+    <Modal open={open} onClose={onClose} title={title} className="w-[480px] max-w-full">
       <div className="px-4 pt-3 pb-2 border-b border-gray-700 sticky top-0 bg-gray-900 z-10">
         <input
           autoFocus

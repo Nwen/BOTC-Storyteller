@@ -128,3 +128,19 @@ describe('from the night runner to the next day', () => {
     expect(game()).toMatchObject({ phase: 'day', day: 0 })
   })
 })
+
+describe('façade', () => {
+  beforeEach(() => {
+    game().newGame()
+    game().addPlayer('Ana')
+  })
+
+  it('goes when the player gets another character', () => {
+    game().setPlayerRole(id('Ana'), 'drunk')
+    game().setPlayerFacadeRole(id('Ana'), 'washerwoman')
+    game().setPlayerRole(id('Ana'), 'drunk')
+    expect(game().players[0]?.facadeRoleId).toBe('washerwoman')
+    game().setPlayerRole(id('Ana'), 'lunatic')
+    expect(game().players[0]?.facadeRoleId).toBeNull()
+  })
+})

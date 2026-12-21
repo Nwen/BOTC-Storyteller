@@ -8,7 +8,7 @@ import { useInfoStore } from '@/store/infoStore'
 import { useUiStore } from '@/store/uiStore'
 import { useRoleById, useRolePool } from '@/hooks/useRolePool'
 import { resolveRoleText } from '@/lib/roleResolution'
-import { hasFacade, shownRoleId } from '@/lib/facadeRoles'
+import { actedFacadeId, facadeRule, hasFacade, shownRoleId } from '@/lib/facadeRoles'
 import { getTemplateForCharacter, expandTemplate, compositionToLogText } from '@/lib/infoResolution'
 import { CharacterIcon } from '@/components/ui/CharacterIcon'
 import { Medal } from '@/components/ui/Medal'
@@ -44,13 +44,16 @@ export function PlayerDetail({ player, onClose }: Readonly<Props>) {
   const rolePool = useRolePool()
   const teamLabel = useTeamLabel(role?.team ?? 'townsfolk')
 
-  // What the player believes they are: the façade for a Drunk/Marionette, their real role otherwise
+  // What the player believes they are: the façade for a Drunk, a Marionette or a Lunatic, their real role otherwise
   const perceivedId = shownRoleId(player.roleId, player.facadeRoleId)
   const perceivedRole = useRoleById(perceivedId)
   const perceivedResolved = perceivedRole
     ? resolveRoleText(perceivedRole, editOverrides, locales, activeLocale)
     : null
-  const template = perceivedId ? getTemplateForCharacter(perceivedId, customTemplates) : undefined
+  // The info sheet follows the façade only when it is lived at night (not the Lunatic's Demon)
+  const infoRoleId = actedFacadeId(player.roleId, player.facadeRoleId) ?? player.roleId
+  const template = infoRoleId ? getTemplateForCharacter(infoRoleId, customTemplates) : undefined
+  const facade = facadeRule(player.roleId)
 
   const [showPicker, setShowPicker] = useState(false)
   const [showFacadePicker, setShowFacadePicker] = useState(false)
@@ -219,7 +222,7 @@ export function PlayerDetail({ player, onClose }: Readonly<Props>) {
           </button>
         )}
         {template && (
-          <button onClick={prepareInfo} className="b-btn outline small" title={`Prepare the ${perceivedResolved?.displayName ?? ''} info`}>
+          <button onClick={prepareInfo} className="b-btn outline small" title={`Info sheet: ${template.label}`}>
             <NotebookText size={18} />Info
           </button>
         )}
@@ -290,7 +293,9 @@ export function PlayerDetail({ player, onClose }: Readonly<Props>) {
         onClose={() => setShowFacadePicker(false)}
         onSelect={(id) => setPlayerFacadeRole(player.id, id || null)}
         currentRoleId={player.facadeRoleId ?? null}
-        takenRoleIds={takenRoleIds}
+        takenRoleIds={facade?.notInPlay ? takenRoleIds : undefined}
+        preferredTeams={facade?.teams}
+        title={`${player.name} thinks they are…`}
       />
       <ReminderPicker
         open={showReminder}
