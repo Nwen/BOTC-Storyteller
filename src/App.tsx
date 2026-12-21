@@ -13,12 +13,16 @@ import { ToolsPanel } from '@/components/Tools/ToolsPanel'
 import { GameLog } from '@/components/GameLog/GameLog'
 import { AppHeader } from '@/components/Shell/AppHeader'
 import { TabBar } from '@/components/Shell/TabBar'
+import { EndgameNotice } from '@/components/ui/EndgameNotice'
 import { LockScreen } from '@/components/Shell/GuestScreens'
 
 export default function App() {
   const view = useUiStore((s) => s.view)
   const guest = useUiStore((s) => s.lock !== 'none')
   const presenting = useInfoStore((s) => s.isPresenting)
+  const rolesHidden = useUiStore((s) => s.rolesHidden)
+  // Where deaths are recorded. It names characters: not on a clock face shown with the roles hidden
+  const showEndgame = view === 'night' || ((view === 'grimoire' || view === 'day') && !rolesHidden)
 
   useEffect(() => setGuestFlag(guest || presenting), [guest, presenting])
 
@@ -31,14 +35,17 @@ export default function App() {
     <div className="b-app">
       <AppHeader />
 
-      <main className="min-h-0 overflow-hidden">
-        {view === 'grimoire' && <Grimoire />}
-        {view === 'script'   && <ScriptManager />}
-        {view === 'night'    && <NightRunner />}
-        {view === 'day'      && <DayPhase />}
-        {view === 'library'  && <CharacterLibrary />}
-        {view === 'tools'    && <ToolsPanel />}
-        {view === 'log'      && <GameLog />}
+      <main className="min-h-0 overflow-hidden grid grid-rows-[auto_minmax(0,1fr)]">
+        {showEndgame && <EndgameNotice />}
+        <div className="row-start-2 min-h-0">
+          {view === 'grimoire' && <Grimoire />}
+          {view === 'script'   && <ScriptManager />}
+          {view === 'night'    && <NightRunner />}
+          {view === 'day'      && <DayPhase />}
+          {view === 'library'  && <CharacterLibrary />}
+          {view === 'tools'    && <ToolsPanel />}
+          {view === 'log'      && <GameLog />}
+        </div>
       </main>
 
       <TabBar />
