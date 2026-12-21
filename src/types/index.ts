@@ -58,13 +58,23 @@ export interface LoadedScript {
 
 export type SpecialStep = 'dusk' | 'minioninfo' | 'demoninfo' | 'dawn'
 
+/** A player a night step is about: who holds the character, or believes they do */
+export interface NightActor {
+  playerId: string
+  name: string
+  /** Dead players do not wake, unless the ability says otherwise */
+  dead: boolean
+  /** Their real character (display name) when they only believe they hold this one: Drunk, Marionette */
+  realRole?: string
+}
+
 export interface NightStep {
   type: 'role' | 'special'
   id: string            // role id or special step id
   label: string
   reminder: string
-  /** Player name(s) holding this character in the current game */
-  players?: string[]
+  /** The players this character belongs to in the current game, in seat order */
+  actors?: NightActor[]
 }
 
 // ─── Player / Grimoire types ─────────────────────────────────────────────────
@@ -83,7 +93,7 @@ export interface Player {
   name: string
   seatIndex: number     // 0-based position around the circle
   roleId: string | null
-  /** For roles whose player believes they are someone else (Drunk, Marionette):
+  /** For roles whose player believes they are someone else (Drunk, Marionette, Lunatic):
    *  the character they think they have. See lib/facadeRoles.ts */
   facadeRoleId?: string | null
   alignment: Alignment
@@ -104,6 +114,9 @@ export interface Nomination {
   votes: Record<string, VoteChoice>   // playerId → choice
   isResolved: boolean
   executed: boolean
+  /** Frozen when the vote closes: yes votes and the threshold at that moment */
+  yesCount?: number
+  threshold?: number
 }
 
 // ─── Game log ────────────────────────────────────────────────────────────────

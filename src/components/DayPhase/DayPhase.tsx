@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { ArrowRight, Gavel, Hand, ShieldOff, Sun, Undo2, Users, X } from 'lucide-react'
+import { ArrowRight, Axe, Check, Gavel, Hand, Sun, Undo2, Users, X } from 'lucide-react'
 import { useGameStore } from '@/store/gameStore'
+import { useUiStore } from '@/store/uiStore'
 import {
-  canNominate, countYesVotes, eligibleVoters, executionThreshold, resolveNomination as suggestOutcome,
+  type Block, canNominate, countYesVotes, eligibleVoters, executionThreshold, onTheBlock, voteOutcome, votesFor,
 } from '@/lib/voteLogic'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { ClockRing, Seat } from '@/components/Grimoire/Seat'
+import { BlockMark, ClockRing, Seat } from '@/components/Grimoire/Seat'
 import type { Nomination, Player, VoteChoice } from '@/types'
 
 /** Voters in voting order: clockwise from the seat after the nominee, ending with the nominee */
@@ -16,7 +17,8 @@ function votingOrder(players: Player[], nominee: Player | undefined): Player[] {
 }
 
 export function DayPhase() {
-  const { players, nominations, phase, addNomination, recordVote, resolveNomination } = useGameStore()
+  const { players, nominations, phase, addNomination, recordVote, closeVote, executeNominee } = useGameStore()
+  const rolesHidden = useUiStore((s) => s.rolesHidden)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [nominatorId, setNominatorId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -27,6 +29,9 @@ export function DayPhase() {
   const living = players.filter((p) => p.isAlive).length
   const executedToday = nominations.find((n) => n.executed)
   const executedPlayer = executedToday ? players.find((p) => p.id === executedToday.nomineeId) : undefined
+  const block = onTheBlock(nominations, players)
+  const nameOf = (id: string) => players.find((p) => p.id === id)?.name ?? '?'
+  const onBlock = canVote && !executedToday && block.nomination ? players.find((p) => p.id === block.nomination!.nomineeId) : undefined
 
   const active = nominations.find((n) => n.id === activeId && !n.isResolved) ?? null
   const nominee = active ? players.find((p) => p.id === active.nomineeId) : undefined
@@ -83,10 +88,15 @@ export function DayPhase() {
     if (last) recordVote(active.id, last.id, null)
   }
 
-  const finish = (executed: boolean) => {
+  /** Votes not given count as no */
+  const close = () => {
     if (!active) return
-    resolveNomination(active.id, executed)
+    closeVote(active.id)
     setActiveId(null)
+  }
+
+  const execute = () => {
+    if (block.nomination) executeNominee(block.nomination.id)
     setConfirmExecute(false)
   }
 
@@ -103,7 +113,7 @@ export function DayPhase() {
   }
 
   const pendingNominator = players.find((p) => p.id === nominatorId)
-  const outcome = active ? suggestOutcome(active, nominations, players) : null
+  const outcome = active ? voteOutcome(yes, threshold, block) : null
   const up = handDeg !== null && Math.sin((handDeg * Math.PI) / 180) > 0.2
 
   return (
@@ -124,7 +134,8 @@ export function DayPhase() {
           {players.map((p, i) => {
             const choice = choiceOf(p.id)
             const voter = order.includes(p)
-            let cls = ''
+            const blocked = p.id === onBlock?.id
+            let cls = blocked ? 'on-block' : ''
             let label: React.ReactNode
             let labelCls = ''
             if (active) {
@@ -142,7 +153,8 @@ export function DayPhase() {
               if (p.id === nominatorId) cls = 'nominator'
               const wasNominated = nominations.some((n) => n.nomineeId === p.id)
               const hasNominated = nominations.some((n) => n.nominatorId === p.id)
-              if (wasNominated) { label = 'Nominated'; labelCls = 'vtag-nom' }
+              if (blocked) { label = 'On the block'; labelCls = 'vtag-block' }
+              else if (wasNominated) { label = 'Nominated'; labelCls = 'vtag-nom' }
               else if (hasNominated) { label = 'Has nominated'; labelCls = 'vtag-muted' }
             }
             return (
@@ -155,11 +167,15 @@ export function DayPhase() {
                 label={label}
                 labelClassName={labelCls}
                 showReminders={false}
+                hideRole={rolesHidden}
                 onClick={() => tapSeat(p)}
                 overlay={
-                  active && choice ? (
-                    <span className={`b-vbadge ${choice}`}>{choice === 'yes' ? <Hand size={16} /> : <X size={16} />}</span>
-                  ) : undefined
+                  <>
+                    {active && choice && (
+                      <span className={`b-vbadge ${choice}`}>{choice === 'yes' ? <Hand size={16} /> : <X size={16} />}</span>
+                    )}
+                    {blocked && <BlockMark />}
+                  </>
                 }
               />
             )
@@ -179,9 +195,17 @@ export function DayPhase() {
               <span className="b-eyebrow">Execution done</span>
               <small>The day can end: move on to dusk with the phase button.</small>
             </>
+          ) : onBlock ? (
+            <>
+              <span className="b-eyebrow !text-[#ff8f96]"><Axe size={15} />On the block</span>
+              <small>
+                <b className="text-gray-50">{onBlock.name}</b>, {block.votes} votes: executed at the end of the day,
+                unless someone gets more.
+              </small>
+            </>
           ) : (
             <>
-              <span className="b-eyebrow">Nominations</span>
+              <span className="b-eyebrow">{canVote && block.tied.length > 0 ? `Tie at ${block.votes}: nobody on the block` : 'Nominations'}</span>
               <small>
                 {!canVote ? 'Nominations open during the day.'
                   : pendingNominator ? <>Who does <b className="text-gray-50">{pendingNominator.name}</b> nominate?</>
@@ -204,7 +228,7 @@ export function DayPhase() {
                 <div className="b-bars" aria-hidden="true">
                   {Array.from({ length: Math.max(threshold, yes) }, (_, k) => <i key={k} className={k < yes ? 'on' : ''} />)}
                 </div>
-                {outcome && <small className="b-sub text-[13.5px]">{outcome.reason}</small>}
+                {outcome && <OutcomeLine outcome={outcome} threshold={threshold} block={block} nameOf={nameOf} />}
               </div>
               <div className="flex flex-col gap-2.5">
                 <span className="b-eyebrow">{current ? `${current.name}${current.isAlive ? '' : ' (ghost vote)'}` : 'All votes in'}</span>
@@ -218,19 +242,13 @@ export function DayPhase() {
                 </div>
               </div>
             </div>
-            <div className="flex gap-2.5">
-              <button
-                className="b-btn primary grow"
-                onClick={() => setConfirmExecute(true)}
-                disabled={!!executedToday}
-                title={executedToday ? 'Only one execution per day' : undefined}
-              >
-                <Gavel size={19} />Execute {nominee.name}
-              </button>
-              <button className="b-btn grow" onClick={() => finish(false)}>
-                <ShieldOff size={19} />No execution
-              </button>
-            </div>
+            <button
+              className={`b-btn ${current ? '' : 'primary'} wide`}
+              onClick={close}
+              title={current ? 'Players who have not voted count as no' : undefined}
+            >
+              <Check size={19} />{current ? 'Close the vote now' : 'Close the vote'}
+            </button>
           </>
         ) : (
           <>
@@ -238,7 +256,7 @@ export function DayPhase() {
               <span className="b-eyebrow mr-1">Today</span>
               {nominations.length === 0 && <span className="b-sub text-[14.5px]">No nomination yet.</span>}
               {nominations.map((nom) => (
-                <NominationChip key={nom.id} nomination={nom} players={players} onOpen={() => { setError(null); setActiveId(nom.id) }} />
+                <NominationChip key={nom.id} nomination={nom} players={players} block={block} onOpen={() => { setError(null); setActiveId(nom.id) }} />
               ))}
               {pendingNominator && (
                 <button className="b-btn ghost small ml-auto" onClick={() => setNominatorId(null)}>
@@ -246,36 +264,74 @@ export function DayPhase() {
                 </button>
               )}
             </div>
-            {executedPlayer && (
+            {executedPlayer ? (
               <p className="b-sub text-[14.5px]">
                 Executed: <b className="text-gray-50">{executedPlayer.name}</b>. Only one execution per day.
               </p>
-            )}
+            ) : onBlock ? (
+              <div className="b-blockrow">
+                <Axe size={20} className="shrink-0" />
+                <span className="grow">On the block: <b>{onBlock.name}</b> · {block.votes} votes</span>
+                <button className="b-btn primary small" onClick={() => setConfirmExecute(true)}>
+                  <Gavel size={18} />Execute {onBlock.name}
+                </button>
+              </div>
+            ) : block.tied.length > 0 ? (
+              <p className="b-sub text-[14.5px]">
+                Tie at {block.votes} votes ({block.tied.map((n) => nameOf(n.nomineeId)).join(', ')}): nobody is on the block.
+              </p>
+            ) : null}
           </>
         )}
       </section>
 
       <ConfirmDialog
         open={confirmExecute}
-        title={`Execute ${nominee?.name ?? ''}?`}
-        message={`${yes} vote${yes === 1 ? '' : 's'}, ${threshold} needed. ${nominee?.name ?? ''} dies, and the day can end.`}
+        title={`Execute ${onBlock?.name ?? ''}?`}
+        message={`${onBlock?.name ?? ''} is on the block with ${block.votes} votes. They die, and the day can end.`}
         confirmLabel="Execute"
         danger
-        onConfirm={() => finish(true)}
+        onConfirm={execute}
         onCancel={() => setConfirmExecute(false)}
       />
     </div>
   )
 }
 
-function NominationChip({ nomination, players, onOpen }: Readonly<{ nomination: Nomination; players: Player[]; onOpen: () => void }>) {
+/** What the vote under way does to the block */
+function OutcomeLine({ outcome, threshold, block, nameOf }: Readonly<{
+  outcome: ReturnType<typeof voteOutcome>; threshold: number; block: Block; nameOf: (id: string) => string
+}>) {
+  const holder = block.nomination ? nameOf(block.nomination.nomineeId) : null
+  const text = {
+    below: `Below the threshold of ${threshold}`,
+    short: holder ? `${holder} stays on the block (${block.votes})` : `Needs more than ${block.votes} to break the tie`,
+    tie: holder ? `Tie with ${holder}: nobody on the block` : `Tie at ${block.votes}: still nobody on the block`,
+    block: holder ? `Takes ${holder}'s place on the block` : 'Goes on the block',
+  }[outcome]
+  return (
+    <small className={`text-[13.5px] flex items-center gap-1.5 ${outcome === 'block' ? 'text-[#ff8f96] font-semibold' : 'b-sub'}`}>
+      {outcome === 'block' && <Axe size={14} />}{text}
+    </small>
+  )
+}
+
+function NominationChip({ nomination, players, block, onOpen }: Readonly<{
+  nomination: Nomination; players: Player[]; block: Block; onOpen: () => void
+}>) {
   const by = players.find((p) => p.id === nomination.nominatorId)
   const on = players.find((p) => p.id === nomination.nomineeId)
-  const yes = countYesVotes(nomination, players)
-  const status = nomination.isResolved ? (nomination.executed ? 'executed' : 'not executed') : 'vote open'
+  const yes = votesFor(nomination, players)
+  const onBlock = block.nomination?.id === nomination.id
+  const status = !nomination.isResolved ? 'vote open'
+    : nomination.executed ? 'executed'
+    : onBlock ? 'on the block'
+    : block.tied.includes(nomination) ? 'tie'
+    : yes >= (nomination.threshold ?? executionThreshold(players)) ? 'off the block'
+    : 'not enough'
   return (
     <button
-      className={`b-chip ${nomination.executed ? 'evil' : 'static'} ${nomination.isResolved ? '' : '!cursor-pointer !border-yellow-600'}`}
+      className={`b-chip ${nomination.executed || onBlock ? 'evil' : 'static'} ${nomination.isResolved ? '' : '!cursor-pointer !border-yellow-600'}`}
       onClick={nomination.isResolved ? undefined : onOpen}
       disabled={nomination.isResolved}
       title={nomination.isResolved ? undefined : 'Resume this vote'}

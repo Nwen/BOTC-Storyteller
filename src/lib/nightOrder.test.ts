@@ -55,7 +55,7 @@ describe('buildNightOrder', () => {
     const steps = buildNightOrder('other', SCRIPT, PLAYERS, [IMP, WASHERWOMAN])
     const impStep = steps.find((s) => s.id === 'imp')
     expect(impStep).toBeDefined()
-    expect(impStep?.players).toContain('Alice')
+    expect(impStep?.actors?.map((a) => a.name)).toContain('Alice')
   })
 
   it('filters out-of-play roles when includeAll=false', () => {
@@ -166,5 +166,61 @@ describe('Minion info and Demon info on the first night', () => {
       expect(firstNight(['kazali', 'toymaker'], { meta, storyteller: ['toymaker'] }))
         .toEqual(['dusk', 'toymaker', 'minioninfo', 'demoninfo', 'kazali', 'dawn'])
     })
+  })
+})
+
+// ─── Who a step is about: façades and the dead ───────────────────────────────
+
+describe('who a night step is about', () => {
+  const ids = ['washerwoman', 'fortuneteller', 'monk', 'poisoner', 'imp', 'drunk', 'marionette', 'lunatic']
+  const script: LoadedScript = { meta: {}, roles: ids.map(role) }
+  const seat = (name: string, roleId: string, extra: Partial<Player> = {}): Player => ({
+    id: name.toLowerCase(), name, seatIndex: 0, roleId, alignment: 'good',
+    isAlive: true, ghostVoteAvailable: true, reminders: [], notes: '', ...extra,
+  })
+  const night = (which: 'first' | 'other', players: Player[]) =>
+    buildNightOrder(which, script, players, BASE_ROLES)
+  const step = (which: 'first' | 'other', players: Player[], id: string) =>
+    night(which, players).find((s) => s.id === id)
+
+  it('wakes a Drunk at the place of the character they believe they are, every night', () => {
+    const players = [seat('Alice', 'imp'), seat('Gina', 'drunk', { facadeRoleId: 'fortuneteller' })]
+    for (const which of ['first', 'other'] as const) {
+      expect(step(which, players, 'fortuneteller')?.actors).toEqual([
+        { playerId: 'gina', name: 'Gina', dead: false, realRole: 'Drunk' },
+      ])
+    }
+  })
+
+  it('has no step for a Drunk whose façade is not picked yet', () => {
+    const players = [seat('Alice', 'imp'), seat('Gina', 'drunk')]
+    expect(night('first', players).map((s) => s.id)).toEqual(['dusk', 'minioninfo', 'demoninfo', 'dawn'])
+  })
+
+  it('wakes a Marionette as the character they believe they are, and keeps its own first-night step', () => {
+    const players = [seat('Alice', 'imp'), seat('Farid', 'marionette', { facadeRoleId: 'monk' })]
+    expect(step('other', players, 'monk')?.actors).toEqual([
+      { playerId: 'farid', name: 'Farid', dead: false, realRole: 'Marionette' },
+    ])
+    expect(step('first', players, 'marionette')?.actors).toEqual([{ playerId: 'farid', name: 'Farid', dead: false }])
+  })
+
+  it('lists the real holder and the one who only believes on the same step', () => {
+    const players = [seat('Bob', 'fortuneteller'), seat('Gina', 'drunk', { facadeRoleId: 'fortuneteller' })]
+    expect(step('other', players, 'fortuneteller')?.actors?.map((a) => [a.name, a.realRole])).toEqual([
+      ['Bob', undefined], ['Gina', 'Drunk'],
+    ])
+  })
+
+  it('keeps the Lunatic on its own step: the Demon it believes it is wakes without it', () => {
+    const players = [seat('Alice', 'imp'), seat('Gina', 'lunatic', { facadeRoleId: 'imp' })]
+    expect(step('other', players, 'lunatic')?.actors?.map((a) => a.name)).toEqual(['Gina'])
+    expect(step('other', players, 'imp')?.actors?.map((a) => a.name)).toEqual(['Alice'])
+  })
+
+  it('marks the dead, who stay on the list', () => {
+    const players = [seat('Alice', 'imp'), seat('Bob', 'poisoner', { isAlive: false })]
+    expect(step('other', players, 'poisoner')?.actors).toEqual([{ playerId: 'bob', name: 'Bob', dead: true }])
+    expect(step('other', players, 'imp')?.actors?.[0]?.dead).toBe(false)
   })
 })

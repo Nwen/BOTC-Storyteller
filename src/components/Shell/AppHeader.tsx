@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { EyeOff, Hourglass, MoonStar, Sun, Sunrise, Sunset } from 'lucide-react'
+import { Axe, Eye, EyeOff } from 'lucide-react'
+import { PHASE_ICONS } from '@/components/ui/phaseIcons'
 import { useGameStore } from '@/store/gameStore'
 import { useNightStore } from '@/store/nightStore'
 import { useUiStore } from '@/store/uiStore'
 import type { View, ToolsTab } from '@/store/uiStore'
 import { phaseLabel } from '@/lib/phaseLabel'
+import { onTheBlock } from '@/lib/voteLogic'
 import { BatCrest } from '@/components/ui/Glyphs'
 import { Modal } from '@/components/ui/Modal'
 import type { GamePhase } from '@/types'
@@ -23,9 +25,6 @@ const TOOLS_LABELS: Record<ToolsTab, string> = {
   info: 'Player info', bluffs: 'Demon bluffs', setup: 'Setup', config: 'Settings', notes: 'Notes',
 }
 
-const PHASE_ICONS: Record<GamePhase, typeof Sun> = {
-  setup: Hourglass, night: MoonStar, dawn: Sunrise, day: Sun, dusk: Sunset,
-}
 
 /** What the phase pill moves on to */
 export function nextPhaseLabel(phase: GamePhase, day: number): string {
@@ -41,7 +40,8 @@ export function nextPhaseLabel(phase: GamePhase, day: number): string {
 export function AppHeader() {
   const view = useUiStore((s) => s.view)
   const toolsTab = useUiStore((s) => s.toolsTab)
-  const setPublicView = useUiStore((s) => s.setPublicView)
+  const rolesHidden = useUiStore((s) => s.rolesHidden)
+  const setRolesHidden = useUiStore((s) => s.setRolesHidden)
   const { phase, day, script, players } = useGameStore()
   const { nightType, setNightType, setCurrentStep, setChecked } = useNightStore()
 
@@ -50,7 +50,6 @@ export function AppHeader() {
   if (view === 'tools') sub = TOOLS_LABELS[toolsTab]
 
   const PhaseIcon = PHASE_ICONS[phase]
-  const compact = view === 'night'
 
   return (
     <header className="b-bar">
@@ -72,22 +71,30 @@ export function AppHeader() {
         </div>
       )}
       <PhaseButton phase={phase} day={day} icon={<PhaseIcon size={18} />} />
-      <button
-        className="b-btn outline !min-h-[42px] !px-3.5 shrink-0"
-        onClick={() => setPublicView(true)}
-        disabled={players.length === 0}
-        aria-label="Table view"
-        title="Table view: what the players may see"
-      >
-        <EyeOff size={19} />
-        {!compact && <span className="max-[720px]:hidden">Table view</span>}
-      </button>
+      {/* Only the clock faces show characters at a glance */}
+      {(view === 'grimoire' || view === 'day') && (
+        <button
+          className={`b-btn ${rolesHidden ? 'brass' : 'outline'} !min-h-[42px] !px-3.5 shrink-0`}
+          onClick={() => setRolesHidden(!rolesHidden)}
+          disabled={players.length === 0}
+          aria-pressed={rolesHidden}
+          title={rolesHidden ? 'Show roles & alignment' : 'Hide roles & alignment'}
+        >
+          {rolesHidden ? <Eye size={19} /> : <EyeOff size={19} />}
+          <span>{rolesHidden ? 'Show' : 'Hide'}</span>
+        </button>
+      )}
     </header>
   )
 }
 
 function PhaseButton({ phase, day, icon }: Readonly<{ phase: GamePhase; day: number; icon: React.ReactNode }>) {
   const advancePhase = useGameStore((s) => s.advancePhase)
+  const nominations = useGameStore((s) => s.nominations)
+  const players = useGameStore((s) => s.players)
+  // Someone still on the block when the day ends: the Storyteller may have forgotten the execution
+  const blockNom = phase === 'day' && !nominations.some((n) => n.executed) ? onTheBlock(nominations, players).nomination : null
+  const blockName = blockNom ? players.find((p) => p.id === blockNom.nomineeId)?.name : undefined
   const [asking, setAsking] = useState(false)
   const next = nextPhaseLabel(phase, day)
   const label = phaseLabel(phase, day)
@@ -101,6 +108,9 @@ function PhaseButton({ phase, day, icon }: Readonly<{ phase: GamePhase; day: num
       </button>
       <Modal open={asking} onClose={() => setAsking(false)} title={`Move on to ${next}?`} className="w-[440px]">
         <div className="px-6 pb-6 pt-1 flex flex-col gap-4">
+          {blockName && (
+            <p className="b-blockrow"><Axe size={20} className="shrink-0" /><span className="flex-1 min-w-0"><b>{blockName}</b> is on the block and has not been executed. Execute them from the Day tab first.</span></p>
+          )}
           <p className="text-gray-300">
             {phase === 'day'
               ? 'Nominations are closed at dusk. The night starts from the Night tab.'

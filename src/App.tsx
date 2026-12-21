@@ -13,11 +13,11 @@ import { ToolsPanel } from '@/components/Tools/ToolsPanel'
 import { GameLog } from '@/components/GameLog/GameLog'
 import { AppHeader } from '@/components/Shell/AppHeader'
 import { TabBar } from '@/components/Shell/TabBar'
-import { LockScreen, TableView } from '@/components/Shell/GuestScreens'
+import { LockScreen } from '@/components/Shell/GuestScreens'
 
 export default function App() {
   const view = useUiStore((s) => s.view)
-  const guest = useUiStore((s) => s.publicView || s.lock !== 'none')
+  const guest = useUiStore((s) => s.lock !== 'none')
   const presenting = useInfoStore((s) => s.isPresenting)
 
   useEffect(() => setGuestFlag(guest || presenting), [guest, presenting])
@@ -44,7 +44,6 @@ export default function App() {
       <TabBar />
 
       {/* Screens for the players, above everything */}
-      <TableView />
       <PresentationMode />
       <LockScreen />
     </div>
