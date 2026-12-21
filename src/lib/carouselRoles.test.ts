@@ -88,18 +88,16 @@ describe('Carousel characters added to roles.json', () => {
 })
 
 describe('roles.json night order', () => {
-  it('gives each character its own slot (Mephit is the old Mezepheles)', () => {
+  it('gives each character its own slot', () => {
     for (const night of ['firstNight', 'otherNight'] as const) {
       const seen = new Map<number, string>()
       for (const r of BASE_ROLES) {
         const n = r[night] ?? 0
-        if (n === 0 || r.id === 'mephit') continue
+        if (n === 0) continue
         expect(seen.get(n), `${night} ${n}: ${r.id}`).toBeUndefined()
         seen.set(n, r.id)
       }
     }
-    expect(ROLE_MAP.get('mephit')!.firstNight).toBe(ROLE_MAP.get('mezepheles')!.firstNight)
-    expect(ROLE_MAP.get('mephit')!.otherNight).toBe(ROLE_MAP.get('mezepheles')!.otherNight)
   })
 
   it('has a French name and ability for every character in the official translation', () => {

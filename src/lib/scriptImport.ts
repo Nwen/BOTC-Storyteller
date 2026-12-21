@@ -4,6 +4,31 @@ import rolesDb from '@/data/roles.json'
 const BASE_ROLES: RoleBase[] = rolesDb as RoleBase[]
 const ROLE_MAP = new Map(BASE_ROLES.map((r) => [r.id, r]))
 
+/** Ids found in older script files, for a character the official data lists under another id */
+const RENAMED_IDS: Record<string, string> = { mephit: 'mezepheles' }
+
+/** The id a character goes by today */
+export function currentId(id: string): string {
+  return RENAMED_IDS[id] ?? id
+}
+
+/** Jinxes of a script entry: the official schema's [{ id, reason }], or a { id: reason } record */
+function readJinxes(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {}
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (typeof item !== 'object' || item === null) continue
+      const { id, reason } = item as Record<string, unknown>
+      if (typeof id === 'string' && typeof reason === 'string') out[currentId(id)] = reason
+    }
+  } else if (typeof raw === 'object' && raw !== null) {
+    for (const [id, reason] of Object.entries(raw)) {
+      if (typeof reason === 'string') out[currentId(id)] = reason
+    }
+  }
+  return out
+}
+
 export interface ImportResult {
   script: LoadedScript
   warnings: string[]
@@ -15,14 +40,14 @@ function resolveEntry(
   warnings: string[],
 ): RoleBase | null {
   if (typeof entry === 'string') {
-    const found = ROLE_MAP.get(entry)
+    const found = ROLE_MAP.get(currentId(entry))
     if (!found) { warnings.push(`Unknown character id: "${entry}"`) }
     return found ?? null
   }
   if (typeof entry !== 'object' || entry === null) return null
 
   const obj = entry as Record<string, unknown>
-  const id = String(obj['id'] ?? '')
+  const id = currentId(String(obj['id'] ?? ''))
 
   // _meta entry handled separately
   if (id === '_meta') return null
@@ -36,7 +61,33 @@ function resolveEntry(
 
   // Homebrew / full object — use as-is, merging missing fields from DB
   const base = ROLE_MAP.get(id)
-  return { ...(base ?? {}), ...(obj as Partial<RoleBase>), id, custom: !base } as RoleBase
+  const { jinxes: rawJinxes, ...fields } = obj
+  const jinxes = { ...base?.jinxes, ...readJinxes(rawJinxes) }
+  return {
+    ...(base ?? {}),
+    ...(fields as Partial<RoleBase>),
+    ...(Object.keys(jinxes).length > 0 ? { jinxes } : {}),
+    id,
+    custom: !base,
+  } as RoleBase
+}
+
+/**
+ * A stored script keeps its own copy of every character. A copy taken straight from the
+ * database (the entry was only an id, so it has no `custom` flag) follows the database when
+ * its data is corrected; homebrew characters, and entries that override an official one,
+ * stay as they were imported.
+ */
+export function refreshScript(script: LoadedScript): LoadedScript {
+  const seen = new Set<string>()
+  const roles: RoleBase[] = []
+  for (const stored of script.roles) {
+    const role = 'custom' in stored ? stored : (ROLE_MAP.get(currentId(stored.id)) ?? stored)
+    if (seen.has(role.id)) continue
+    seen.add(role.id)
+    roles.push(role)
+  }
+  return { ...script, roles }
 }
 
 export function importScriptJson(raw: unknown): ImportResult {

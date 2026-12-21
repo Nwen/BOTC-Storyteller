@@ -58,14 +58,15 @@
       "name": "Acrobate",
       "ability": "Chaque nuit*, choisissez un joueur : s’il est ou devient ivre ou empoisonné cette nuit, vous mourez.",
       "reminders": [
-        "Mort"
+        "Mort",
+        "Choisi"
       ],
-      "otherNightReminder": "Si un voisin vivant du camp du village est ivre ou empoisonné, l'Acrobate meurt."
+      "otherNightReminder": "L'Acrobate désigne quelqu'un : placer le marqueur 'Choisi'. Si cette personne est ou devient ivre ou empoisonnée cette nuit, l'Acrobate meurt."
     },
     "alchemist": {
       "name": "Alchimiste",
       "ability": "Vous avez la capacité d’un Sbire. Lorsque vous l’utilisez, le Conteur peut vous demander de choisir différemment.",
-      "firstNightReminder": "Montrer à l'Alchimiste un jeton de Sbire hors-jeu."
+      "firstNightReminder": "Montrer à l'Alchimiste la carte 'Vous êtes' et un jeton de Sbire."
     },
     "alhadikhia": {
       "name": "Al-Hadikhia",
@@ -128,14 +129,10 @@
       "name": "Aéronaute",
       "ability": "Chaque nuit, vous apprenez un joueur d’un type de rôle différent de la nuit précédente. [+0 ou +1 Marginal]",
       "reminders": [
-        "Villageois vu",
-        "Marginal vu",
-        "Sbire vu",
-        "Démon vu",
-        "Voyageur vu"
+        "Vu"
       ],
-      "firstNightReminder": "Choisir un type de personnage. Désigner un joueur dont le personnage est de ce type. Placer le marqueur 'Vu' de l'Aéronaute à côté de ce personnage.",
-      "otherNightReminder": "Choisir un type de personnage qui n'a pas encore de marqueur 'Vu' à côté d'un personnage de ce type. Désigner un joueur dont le personnage est de ce type, s'il y en a. Placer le marqueur 'Vu' de l'Aéronaute à côté de ce personnage."
+      "firstNightReminder": "Désigner n'importe qui. Placer le marqueur 'Vu' à côté de cette personne.",
+      "otherNightReminder": "Désigner une personne dont le type de personnage diffère de celui de la personne montrée la nuit précédente. Déplacer le marqueur 'Vu' à côté d'elle."
     },
     "banshee": {
       "name": "Banshee",
@@ -514,7 +511,8 @@
       "name": "Grand-Mère",
       "ability": "Lors de votre première nuit, vous apprenez un joueur bon et son rôle. Si le Démon tue ce joueur, vous mourez également.",
       "reminders": [
-        "Petit-enfant"
+        "Petit-enfant",
+        "Mort"
       ],
       "firstNightReminder": "Montrer le jeton de personnage marqué. Désigner le joueur marqué.",
       "otherNightReminder": "Si le petit-enfant de la Grand-Mère a été tué par le Démon cette nuit : la Grand-Mère meurt."
@@ -617,7 +615,7 @@
       "name": "Roi",
       "ability": "Chaque nuit, s’il y a au moins autant de morts que de vivants, vous apprenez 1 rôle en vie. Le Démon sait que vous êtes le Roi.",
       "firstNightReminder": "Réveiller le Démon, lui montrer la carte 'Ce personnage vous a sélectionné', lui montrer le jeton du Roi et désigner le joueur Roi.",
-      "otherNightReminder": "S'il y a plus de morts que de vivants, montrer au Roi un jeton de personnage d'un joueur vivant."
+      "otherNightReminder": "S'il y a au moins autant de mort·es que de vivant·es, montrer au Roi le jeton de personnage d'une personne en vie."
     },
     "klutz": {
       "name": "Maladroit",
@@ -666,8 +664,8 @@
     "lilmonsta": {
       "name": "Timonstre",
       "ability": "Chaque nuit, les Sbires choisissent qui garde le Timonstre et « est le Démon ». Chaque nuit*, un joueur pourrait mourir. [+1 Sbire]",
-      "firstNightReminder": "Réveiller tous les Sbires ensemble, leur permettre de voter en désignant qui ils veulent voir garder Timonstre.",
-      "otherNightReminder": "Réveiller tous les Sbires ensemble, leur permettre de voter en désignant qui ils veulent voir garder Timonstre. Choisir un joueur, ce joueur meurt."
+      "firstNightReminder": "Réveiller les Sbires : ils désignent ensemble qui gardera Timonstre. Les rendormir. Réveiller la personne choisie et lui montrer la carte 'Vous êtes' et le jeton de Timonstre.",
+      "otherNightReminder": "Réveiller les Sbires : ils désignent ensemble qui gardera Timonstre. Les rendormir. Réveiller la personne choisie et lui montrer la carte 'Vous êtes' et le jeton de Timonstre. Quelqu'un peut mourir cette nuit : à vous de choisir qui, ou personne."
     },
     "lleech": {
       "name": "Parasyte",
@@ -687,29 +685,29 @@
       "name": "Lunatique",
       "ability": "Vous pensez que vous êtes un Démon. Le Démon sait qui vous êtes et qui vous choisissez la nuit.",
       "reminders": [
-        "Attaque 1",
-        "Attaque 2",
-        "Attaque 3"
+        "Choisi"
       ],
-      "firstNightReminder": "Si 7 joueurs ou plus : montrer au Lunatique un nombre arbitraire de 'Sbires', égal au nombre de Sbires en jeu. Montrer 3 jetons de personnages bons arbitraires. Si le jeton reçu par le Lunatique est un Démon qui se réveillerait cette nuit : laisser le Lunatique effectuer les actions du Démon. Placer ses marqueurs 'attaque'. Réveiller le Démon. Montrer le véritable jeton du Démon. Lui montrer le joueur Lunatique. Si le Lunatique a attaqué des joueurs : montrer au vrai Démon chaque joueur marqué. Retirer tous les marqueurs 'attaque' du Lunatique.",
-      "otherNightReminder": "Laisser le Lunatique effectuer les actions du Démon. Placer ses marqueurs 'attaque'. Si le Lunatique a sélectionné des joueurs : réveiller le Démon. Montrer le marqueur 'attaque', puis désigner chaque joueur marqué. Retirer tous les marqueurs 'attaque' du Lunatique."
+      "firstNightReminder": "À 7 ou plus, réveiller le Lunatique : lui montrer la carte 'Ces joueurs sont vos Sbires' et désigner qui vous voulez, puis la carte 'Personnages non en jeu' et 3 jetons de personnages bons. Rendormir le Lunatique. Réveiller le Démon : lui montrer la carte 'Vous êtes' et son jeton de Démon, puis la carte 'Ce joueur est' et le jeton du Lunatique, et désigner le Lunatique.",
+      "otherNightReminder": "Faire ce qu'il faut pour simuler l'action du Démon, en plaçant les marqueurs 'Choisi'. Rendormir le Lunatique. Réveiller le Démon : lui montrer le jeton du Lunatique et désigner le Lunatique, puis sa ou ses cibles."
     },
     "lycanthrope": {
       "name": "Lycanthrope",
       "ability": "Chaque nuit*, choisissez un joueur en vie. S’il est bon, il meurt & le Démon ne tue pas cette nuit. Un joueur bon apparaît comme maléfique.",
       "reminders": [
+        "Paraît maléfique",
         "Mort"
       ],
-      "otherNightReminder": "Le Lycanthrope désigne un joueur vivant : s'il est du village, il meurt et personne d'autre ne peut mourir cette nuit."
+      "otherNightReminder": "Le Lycanthrope désigne une personne vivante. Si elle est bonne, elle meurt et le Démon ne tue pas cette nuit."
     },
     "magician": {
       "name": "Magicien",
-      "ability": "Le Démon pense que vous êtes un Sbire. Les Sbires pensent que vous êtes un Démon."
+      "ability": "Le Démon pense que vous êtes un Sbire. Les Sbires pensent que vous êtes un Démon.",
+      "firstNightReminder": "Pendant Minion info, désigner le Magicien en plus du Démon. Pendant Demon info, désigner le Magicien en plus des Sbires."
     },
     "marionette": {
       "name": "Marionnette",
       "ability": "Vous pensez que vous êtes un rôle bon. Le Démon sait qui vous êtes. [Vous êtes voisin du Démon]",
-      "firstNightReminder": "Sélectionner un des joueurs bons à côté du Démon et placer le marqueur 'Est la Marionnette'. Réveiller le Démon et lui montrer la Marionnette."
+      "firstNightReminder": "Réveiller le Démon. Lui montrer la carte 'Ce joueur est' et le jeton de la Marionnette, puis désigner la Marionnette."
     },
     "mastermind": {
       "name": "Conspirateur",
@@ -731,16 +729,6 @@
     "mayor": {
       "name": "Maire",
       "ability": "S’il n’y a que 3 joueurs en vie et pas d’exécution, votre équipe gagne. Si vous mourez la nuit, un autre joueur pourrait mourir à votre place."
-    },
-    "mephit": {
-      "name": "Mezepheles",
-      "ability": "La première nuit, vous apprenez un mot secret. Le premier joueur du village à prononcer ce mot rejoint le camp des démons à la nuit tombée.",
-      "reminders": [
-        "Devient maléfique",
-        "Sans pouvoir"
-      ],
-      "firstNightReminder": "Montrer au Mezepheles son mot secret.",
-      "otherNightReminder": "Réveiller le 1er joueur du village ayant prononcé le mot secret du Mezepheles et lui montrer la carte 'Vous êtes' et le signe maléfique pouce baissé."
     },
     "mezepheles": {
       "name": "Mezepheles",
@@ -948,7 +936,13 @@
     },
     "riot": {
       "name": "Émeute",
-      "ability": "Le jour 3, les Sbires deviennent Émeute et les nommés meurent mais nomment immédiatement un joueur en vie. Ceci doit avoir lieu."
+      "ability": "Le jour 3, les Sbires deviennent Émeute et les nommés meurent mais nomment immédiatement un joueur en vie. Ceci doit avoir lieu.",
+      "reminders": [
+        "Jour 1",
+        "Jour 2",
+        "Jour 3"
+      ],
+      "otherNightReminder": "Changer le marqueur de Jour de l'Émeute pour le jour suivant. La nuit 3, vous pouvez réveiller les Sbires : leur montrer la carte 'Vous êtes' et le jeton de l'Émeute."
     },
     "sage": {
       "name": "Sage",
@@ -1168,7 +1162,8 @@
       "name": "Veuve",
       "ability": "Lors de votre 1re nuit, regardez le Grimoire et choisissez un joueur : il est empoisonné. 1 joueur bon sait qu’une Veuve est en jeu.",
       "reminders": [
-        "Empoisonné"
+        "Empoisonné",
+        "Sait"
       ],
       "firstNightReminder": "Montrer le Grimoire à la Veuve aussi longtemps qu'elle le souhaite. La Veuve désigne un joueur. Ce joueur est empoisonné. Réveiller un joueur du village. Montrer la carte 'Ces personnages sont en jeu', puis le jeton de personnage de la Veuve."
     },
