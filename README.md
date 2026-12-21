@@ -11,7 +11,9 @@ networking, no server.
   ghost votes, and reminder tokens. A hide/show toggle blanks roles for
   screen-sharing.
 - **Script** — import a custom script JSON or pick a bundled base script
-  (Trouble Brewing, Sects & Violets, Bad Moon Rising).
+  (Trouble Brewing, Sects & Violets, Bad Moon Rising). The jinxes between the
+  script's characters are listed under them, and in **Tools → Setup**, with
+  the pairs that are both in play first.
 - **Night** — step-by-step first-night / other-night order built from the
   script and current players, with per-role reminder text and quick-access
   info sheets for roles that need one.
@@ -111,7 +113,13 @@ Script JSON must follow the [BotC Script Tool schema][schema]:
 
 - An array where the first element may be a `_meta` object.
 - Official characters as bare strings (`"washerwoman"`) or `{ "id": "..." }`.
-- Homebrew characters as full objects matching the `roles.json` shape.
+- Homebrew characters as full objects matching the `roles.json` shape. Their
+  `jinxes` may follow the schema (`[{ "id": "...", "reason": "..." }]`).
+
+A saved script, and the game in progress, keep a copy of their characters.
+Copies of official characters follow `roles.json` when the app is updated;
+homebrew characters and entries that rewrite an official one are left as
+imported.
 
 [schema]: https://github.com/ThePandemoniumInstitute/botc-release/blob/main/script-schema.json
 
@@ -189,17 +197,29 @@ The **Log** tab lets you export the event log as a plain-text file.
 
 ## Data & licensing
 
-`roles.json` is vendored from [bra1n/townsquare](https://github.com/bra1n/townsquare)
-(MIT licence; night-reminder text by Ben Finney); role editions are synced with
-the official [roles.json](https://release.botc.app/resources/data/roles.json).
-The 27 newer Carousel characters that townsquare lacks (Steward, Knight, Kazali,
-Lord of Typhon…) come from the official data in
+`roles.json` started as a copy of [bra1n/townsquare](https://github.com/bra1n/townsquare)
+(MIT licence; night-reminder text by Ben Finney). It lists the 181 characters of
+the official data in
 [botc-release](https://github.com/ThePandemoniumInstitute/botc-release/tree/main/resources/data),
-without the official app's `:reminder:` placeholders. `firstNight` / `otherNight`
-are each character's position in the official `nightsheet.json` (Dusk is 0;
-Minion info, Demon info and Dawn keep their own slots).
-The official French translation (`fr-off`) comes from the
-[French wiki](https://bambipotato.github.io/botc-fr-bambi/).
+last compared on 2026-12-21:
+
+- names, teams, editions, abilities, setup flags and reminder tokens are those
+  of the official [roles.json](https://release.botc.app/resources/data/roles.json)
+  (a token the box holds several times is listed once);
+- `jinxes` are those of the official `jinxes.json`, each pair on one of its two
+  characters;
+- `firstNight` / `otherNight` are each character's position in the official
+  `nightsheet.json` (Dusk is 0; Minion info, Demon info and Dawn keep their own
+  slots);
+- the night-reminder text is townsquare's, except where townsquare lacks the
+  character (the 27 newer Carousel ones: Steward, Knight, Kazali, Lord of
+  Typhon…) or describes an older ability (Acrobat, Alchemist, Balloonist, King,
+  Lil' Monsta, Lunatic, Lycanthrope, Magician, Marionette, Riot): those use the
+  official text, without the official app's `:reminder:` placeholders.
+
+The official French translation (`fr-off`) takes its names and abilities from the
+[French wiki](https://bambipotato.github.io/botc-fr-bambi/); the French reminder
+and night text of both bundled translations is a house translation.
 
 *Blood on the Clocktower*, its characters, and artwork are © Steven Medway /
 The Pandemonium Institute. This is an unofficial personal tool; no artwork is

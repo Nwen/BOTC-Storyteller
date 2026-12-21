@@ -7,6 +7,7 @@ import { useResolvedRoles } from '@/hooks/useRoleResolution'
 import { TeamBadge } from '@/components/ui/TeamBadge'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { CharacterIcon } from '@/components/ui/CharacterIcon'
+import { JinxList, useGameJinxes } from '@/components/ui/JinxList'
 import type { Team, SavedScript } from '@/types'
 
 const TEAM_ORDER: Team[] = ['townsfolk', 'outsider', 'minion', 'demon', 'traveler', 'fabled', 'loric']
@@ -50,6 +51,12 @@ export function ScriptManager() {
     search === '' ||
     r.displayName.toLowerCase().includes(search.toLowerCase()) ||
     r.displayAbility.toLowerCase().includes(search.toLowerCase()),
+  )
+
+  // Jinxes follow the search like the characters do: by the name of either character
+  const jinxes = useGameJinxes().filter((j) =>
+    search === '' ||
+    [j.a, j.b].some((r) => r.displayName.toLowerCase().includes(search.toLowerCase())),
   )
 
   const byTeam = TEAM_ORDER.map((team) => ({
@@ -233,6 +240,15 @@ export function ScriptManager() {
             </div>
           </div>
         ))}
+
+        {jinxes.length > 0 && (
+          <div>
+            <h3 className="text-sm font-semibold uppercase tracking-wide mb-2 text-yellow-400">
+              Jinxes <span className="text-gray-500 font-normal">({jinxes.length})</span>
+            </h3>
+            <JinxList jinxes={jinxes} />
+          </div>
+        )}
       </div>
     </div>
   )

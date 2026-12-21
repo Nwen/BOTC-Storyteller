@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { nanoid } from '@/lib/nanoid'
-import type { LibraryState, RoleBase, RoleTextOverride, LocaleData, InfoTemplate, LoadedScript } from '@/types'
+import { refreshScript } from '@/lib/scriptImport'
+import type { LibraryState, RoleBase, RoleTextOverride, LocaleData, InfoTemplate, LoadedScript, SavedScript } from '@/types'
 
 interface LibraryActions {
   // Custom roles
@@ -49,6 +50,8 @@ const defaultState: LibraryState = {
   bundledScripts: [],
   savedScripts: [],
 }
+
+const refreshSaved = (entry: SavedScript): SavedScript => ({ ...entry, script: refreshScript(entry.script) })
 
 export const useLibraryStore = create<LibraryState & LibraryActions>()(
   persist(
@@ -169,7 +172,7 @@ export const useLibraryStore = create<LibraryState & LibraryActions>()(
             activeLocale:      data.activeLocale      ?? s.activeLocale,
             customTemplates:   data.customTemplates   ?? s.customTemplates,
             customStatements:  data.customStatements  ?? s.customStatements,
-            savedScripts:      data.savedScripts      ?? s.savedScripts,
+            savedScripts:      data.savedScripts?.map(refreshSaved) ?? s.savedScripts,
           }))
         } catch {
           throw new Error('Invalid library JSON')
@@ -179,6 +182,11 @@ export const useLibraryStore = create<LibraryState & LibraryActions>()(
     {
       name: 'botc-library',
       partialize: ({ bundledScripts: _, ...rest }) => rest,
+      // Saved scripts carry a copy of their characters: bring them up to date with the database
+      merge: (persisted, current) => {
+        const s = (persisted ?? {}) as Partial<LibraryState>
+        return { ...current, ...s, ...(s.savedScripts ? { savedScripts: s.savedScripts.map(refreshSaved) } : {}) }
+      },
     },
   ),
 )

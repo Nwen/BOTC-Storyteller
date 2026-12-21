@@ -4,7 +4,7 @@ import { nanoid } from '@/lib/nanoid'
 import { dealRoles, type Deal } from '@/lib/deal'
 import { MAX_BLUFFS } from '@/lib/bluffs'
 import { hasFacade } from '@/lib/facadeRoles'
-import { ROLE_MAP } from '@/lib/scriptImport'
+import { ROLE_MAP, currentId, refreshScript } from '@/lib/scriptImport'
 import { scriptStorytellerRoleIds } from '@/lib/storytellerRoles'
 import { phaseLabel } from '@/lib/phaseLabel'
 import { countYesVotes, isExile, isNomination, onTheBlock, thresholdFor, voteOutcome } from '@/lib/voteLogic'
@@ -123,6 +123,26 @@ const DEFAULT_STATE: GameState = {
 }
 
 // ─── Store ───────────────────────────────────────────────────────────────────
+
+/**
+ * A stored game carries a copy of its script's characters: bring them up to date with the
+ * database, and follow a character whose id changed since.
+ */
+function upToDate(stored: Partial<GameState>): Partial<GameState> {
+  return {
+    ...stored,
+    ...(stored.script ? { script: refreshScript(stored.script) } : {}),
+    ...(stored.players
+      ? {
+          players: stored.players.map((p) => ({
+            ...p,
+            roleId: p.roleId ? currentId(p.roleId) : p.roleId,
+            ...(p.facadeRoleId ? { facadeRoleId: currentId(p.facadeRoleId) } : {}),
+          })),
+        }
+      : {}),
+  }
+}
 
 export const useGameStore = create<GameState & GameActions>()(
   persist(
@@ -462,7 +482,7 @@ export const useGameStore = create<GameState & GameActions>()(
 
       importGameState: (json) => {
         try {
-          const data = JSON.parse(json) as Partial<GameState>
+          const data = upToDate(JSON.parse(json) as Partial<GameState>)
           set((s) => ({ ...s, ...data }))
         } catch {
           throw new Error('Invalid game state JSON')
@@ -482,6 +502,7 @@ export const useGameStore = create<GameState & GameActions>()(
         }
         return s as GameState & GameActions
       },
+      merge: (persisted, current) => ({ ...current, ...upToDate((persisted ?? {}) as Partial<GameState>) }),
     },
   ),
 )

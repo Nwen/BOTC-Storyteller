@@ -275,7 +275,8 @@
       "name": "Grand-Mère",
       "ability": "La première nuit, vous apprenez qu'un joueur est du camp du village. Vous apprenez son rôle. Si le Démon le tue, vous mourez aussi.",
       "reminders": [
-        "Petit-enfant"
+        "Petit-enfant",
+        "Mort"
       ],
       "firstNightReminder": "Montrer le jeton de personnage marqué. Désigner le joueur marqué.",
       "otherNightReminder": "Si le petit-enfant de la Grand-Mère a été tué par le Démon cette nuit : la Grand-Mère meurt."
@@ -420,12 +421,10 @@
       "name": "Aliéné",
       "ability": "Vous pensez être un Démon, mais c'est faux. Le démon sait qui vous êtes et qui vous choisissez de tuer la nuit.",
       "reminders": [
-        "Attaque 1",
-        "Attaque 2",
-        "Attaque 3"
+        "Choisi"
       ],
-      "firstNightReminder": "Si 7 joueurs ou plus : montrer à l'Aliéné un nombre arbitraire de 'Serviteurs', égal au nombre de Serviteurs en jeu. Montrer 3 jetons de personnages bons arbitraires. Si le jeton reçu par l'Aliéné est un Démon qui se réveillerait cette nuit : laisser l'Aliéné effectuer les actions du Démon. Placer ses marqueurs 'attaque'. Réveiller le Démon. Montrer le véritable jeton du Démon. Lui montrer le joueur Aliéné. Si l'Aliéné a attaqué des joueurs : montrer au vrai Démon chaque joueur marqué. Retirer tous les marqueurs 'attaque' de l'Aliéné.",
-      "otherNightReminder": "Laisser l'Aliéné effectuer les actions du Démon. Placer ses marqueurs 'attaque'. Si l'Aliéné a sélectionné des joueurs : réveiller le Démon. Montrer le marqueur 'attaque', puis désigner chaque joueur marqué. Retirer tous les marqueurs 'attaque' de l'Aliéné."
+      "firstNightReminder": "À 7 ou plus, réveiller l'Aliéné : lui montrer la carte 'Ces joueurs sont vos Serviteurs' et désigner qui vous voulez, puis la carte 'Personnages non en jeu' et 3 jetons de personnages bons. Rendormir l'Aliéné. Réveiller le Démon : lui montrer la carte 'Vous êtes' et son jeton de Démon, puis la carte 'Ce joueur est' et le jeton de l'Aliéné, et désigner l'Aliéné.",
+      "otherNightReminder": "Faire ce qu'il faut pour simuler l'action du Démon, en plaçant les marqueurs 'Choisi'. Rendormir l'Aliéné. Réveiller le Démon : lui montrer le jeton de l'Aliéné et désigner l'Aliéné, puis sa ou ses cibles."
     },
     "godfather": {
       "name": "Parrain",
@@ -853,20 +852,16 @@
       "ability": "Chaque nuit, si le nombre de morts est égal ou supérieur à celui des vivants, vous découvrez un rôle toujours en vie. Le Démon sait que vous êtes le Roi.",
       "reminders": [],
       "firstNightReminder": "Réveiller le Démon, lui montrer la carte 'Ce personnage vous a sélectionné', lui montrer le jeton du Roi et désigner le joueur Roi.",
-      "otherNightReminder": "S'il y a plus de morts que de vivants, montrer au Roi un jeton de personnage d'un joueur vivant."
+      "otherNightReminder": "S'il y a au moins autant de mort·es que de vivant·es, montrer au Roi le jeton de personnage d'une personne en vie."
     },
     "balloonist": {
       "name": "Montgolfier",
       "ability": "Chaque nuit, vous apprenez un joueur d'un type de personnage différent de celui de la nuit précédente. [+0 ou +1 Marginal]",
       "reminders": [
-        "Villageois vu",
-        "Marginal vu",
-        "Serviteur vu",
-        "Démon vu",
-        "Voyageur vu"
+        "Vu"
       ],
-      "firstNightReminder": "Choisir un type de personnage. Désigner un joueur dont le personnage est de ce type. Placer le marqueur 'Vu' du Montgolfier à côté de ce personnage.",
-      "otherNightReminder": "Choisir un type de personnage qui n'a pas encore de marqueur 'Vu' à côté d'un personnage de ce type. Désigner un joueur dont le personnage est de ce type, s'il y en a. Placer le marqueur 'Vu' du Montgolfier à côté de ce personnage."
+      "firstNightReminder": "Désigner n'importe qui. Placer le marqueur 'Vu' à côté de cette personne.",
+      "otherNightReminder": "Désigner une personne dont le type de personnage diffère de celui de la personne montrée la nuit précédente. Déplacer le marqueur 'Vu' à côté d'elle."
     },
     "cultleader": {
       "name": "Gourou",
@@ -879,10 +874,11 @@
       "name": "Lycanthrope",
       "ability": "Chaque nuit*, choisissez un joueur vivant. S'il est du village, il meurt et le Démon ne tue pas cette nuit-là. Un joueur du village vous apparaît comme du camp des démons.",
       "reminders": [
+        "Paraît maléfique",
         "Mort"
       ],
       "firstNightReminder": "",
-      "otherNightReminder": "Le Lycanthrope désigne un joueur vivant : s'il est du village, il meurt et personne d'autre ne peut mourir cette nuit."
+      "otherNightReminder": "Le Lycanthrope désigne une personne vivante. Si elle est du village, elle meurt et le Démon ne tue pas cette nuit."
     },
     "amnesiac": {
       "name": "Amnésique",
@@ -933,7 +929,7 @@
       "name": "Alchimiste",
       "ability": "Vous disposez d'une capacité d'un serviteur. Lorsque vous l'utilisez, le narrateur peut vous demander de faire un autre choix.",
       "reminders": [],
-      "firstNightReminder": "Montrer à l'Alchimiste un jeton de Serviteur hors-jeu.",
+      "firstNightReminder": "Montrer à l'Alchimiste la carte 'Vous êtes' et un jeton de Serviteur.",
       "otherNightReminder": ""
     },
     "farmer": {
@@ -947,7 +943,7 @@
       "name": "Magicien",
       "ability": "Le démon pense que vous êtes un serviteur. Les serviteurs pensent que vous êtes un démon.",
       "reminders": [],
-      "firstNightReminder": "",
+      "firstNightReminder": "Pendant Minion info, désigner le Magicien en plus du Démon. Pendant Demon info, désigner le Magicien en plus des Serviteurs.",
       "otherNightReminder": ""
     },
     "choirboy": {
@@ -994,10 +990,11 @@
       "name": "Acrobate",
       "ability": "Chaque nuit*, choisissez un joueur : s'il est ou devient ivre ou empoisonné cette nuit, vous mourez.",
       "reminders": [
-        "Mort"
+        "Mort",
+        "Choisi"
       ],
       "firstNightReminder": "",
-      "otherNightReminder": "Si un voisin vivant du camp du village est ivre ou empoisonné, l'Acrobate meurt."
+      "otherNightReminder": "L'Acrobate désigne quelqu'un : placer le marqueur 'Choisi'. Si cette personne est ou devient ivre ou empoisonnée cette nuit, l'Acrobate meurt."
     },
     "puzzlemaster": {
       "name": "Dissecteur",
@@ -1045,7 +1042,8 @@
       "name": "Veuve",
       "ability": "La première nuit, consultez le Grimoire et choisissez un joueur : il est empoisonné. Un joueur du village sait qu'une veuve est en jeu.",
       "reminders": [
-        "Empoisonné"
+        "Empoisonné",
+        "Sait"
       ],
       "firstNightReminder": "Montrer le Grimoire à la Veuve aussi longtemps qu'elle le souhaite. La Veuve désigne un joueur. Ce joueur est empoisonné. Réveiller un joueur du village. Montrer la carte 'Ces personnages sont en jeu', puis le jeton de personnage de la Veuve.",
       "otherNightReminder": ""
@@ -1075,16 +1073,6 @@
       "firstNightReminder": "",
       "otherNightReminder": ""
     },
-    "mephit": {
-      "name": "Mezepheles",
-      "ability": "La première nuit, vous apprenez un mot secret. Le premier joueur du village à prononcer ce mot rejoint le camp des démons à la nuit tombée.",
-      "reminders": [
-        "Devient maléfique",
-        "Sans pouvoir"
-      ],
-      "firstNightReminder": "Montrer au Mezepheles son mot secret.",
-      "otherNightReminder": "Réveiller le 1er joueur du village ayant prononcé le mot secret du Mezepheles et lui montrer la carte 'Vous êtes' et le signe maléfique pouce baissé."
-    },
     "mezepheles": {
       "name": "Mezepheles",
       "ability": "La première nuit, vous apprenez un mot secret. Le premier joueur du village à prononcer ce mot rejoint le camp des démons à la nuit tombée.",
@@ -1099,7 +1087,7 @@
       "name": "Marionnette",
       "ability": "Vous pensez avoir un rôle du village, mais c'est faux. Le Démon sait qui vous êtes. [Vous êtes voisin du Démon].",
       "reminders": [],
-      "firstNightReminder": "Sélectionner un des joueurs bons à côté du Démon et placer le marqueur 'Est la Marionnette'. Réveiller le Démon et lui montrer la Marionnette.",
+      "firstNightReminder": "Réveiller le Démon. Lui montrer la carte 'Ce joueur est' et le jeton de la Marionnette, puis désigner la Marionnette.",
       "otherNightReminder": ""
     },
     "boomdandy": {
@@ -1113,8 +1101,8 @@
       "name": "Ti'Monstre",
       "ability": "Ti'Monstre n'est pas un joueur, il est gardé par un Joueur. Chaque nuit, les serviteurs choisissent qui gardera Ti'Monstre. Le gardien devient le Démon. Chaque nuit*, un joueur peut mourir. [+1 serviteur]",
       "reminders": [],
-      "firstNightReminder": "Réveiller tous les Serviteurs ensemble, leur permettre de voter en désignant qui ils veulent voir garder Ti'Monstre.",
-      "otherNightReminder": "Réveiller tous les Serviteurs ensemble, leur permettre de voter en désignant qui ils veulent voir garder Ti'Monstre. Choisir un joueur, ce joueur meurt."
+      "firstNightReminder": "Réveiller les Serviteurs : ils désignent ensemble qui gardera Ti'Monstre. Les rendormir. Réveiller la personne choisie et lui montrer la carte 'Vous êtes' et le jeton de Ti'Monstre.",
+      "otherNightReminder": "Réveiller les Serviteurs : ils désignent ensemble qui gardera Ti'Monstre. Les rendormir. Réveiller la personne choisie et lui montrer la carte 'Vous êtes' et le jeton de Ti'Monstre. Quelqu'un peut mourir cette nuit : à vous de choisir qui, ou personne."
     },
     "lleech": {
       "name": "Liche",
@@ -1166,9 +1154,13 @@
     "riot": {
       "name": "L'Émeute",
       "ability": "Le troisième jour, les serviteurs deviennent L'Émeute et les accusés meurent, mais accusent immédiatement un joueur vivant. Il n'y a aucun moyen d'éviter L'Émeute.",
-      "reminders": [],
+      "reminders": [
+        "Jour 1",
+        "Jour 2",
+        "Jour 3"
+      ],
       "firstNightReminder": "",
-      "otherNightReminder": ""
+      "otherNightReminder": "Changer le marqueur de Jour de l'Émeute pour le jour suivant. La nuit 3, vous pouvez réveiller les Serviteurs : leur montrer la carte 'Vous êtes' et le jeton de l'Émeute."
     },
     "gangster": {
       "name": "Gangster",
