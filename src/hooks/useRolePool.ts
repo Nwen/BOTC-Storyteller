@@ -45,13 +45,26 @@ export function useMinionPlayerIds(): string[] {
   }, [players, pool])
 }
 
-/** The player currently holding a demon-team character, if any */
+/** The player currently holding a demon-team character, if any: the living one when a dead Demon passed it on */
 export function useDemonPlayerId(): string | null {
   const players = useGameStore((s) => s.players)
   const pool = useRolePool()
 
   return useMemo(() => {
     const demonIds = new Set(pool.filter((r) => r.team === 'demon').map((r) => r.id))
-    return players.find((p) => p.roleId && demonIds.has(p.roleId))?.id ?? null
+    const demons = players.filter((p) => p.roleId && demonIds.has(p.roleId))
+    return (demons.find((p) => p.isAlive) ?? demons[0])?.id ?? null
   }, [players, pool])
+}
+
+/** The table as the setup sheet counts it: Travellers are players, but not part of the composition */
+export function useSeatCounts(): { players: number; travellers: number } {
+  const seated = useGameStore((s) => s.players)
+  const pool = useRolePool()
+
+  return useMemo(() => {
+    const travellerIds = new Set(pool.filter((r) => r.team === 'traveler').map((r) => r.id))
+    const travellers = seated.filter((p) => p.roleId && travellerIds.has(p.roleId)).length
+    return { players: seated.length - travellers, travellers }
+  }, [seated, pool])
 }

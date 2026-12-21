@@ -5,6 +5,7 @@ import { useGameStore } from '@/store/gameStore'
 import { useLibraryStore } from '@/store/libraryStore'
 import { resolveRoleText } from '@/lib/roleResolution'
 import { ROLE_MAP } from '@/lib/scriptImport'
+import { actedFacadeId } from '@/lib/facadeRoles'
 import type { RoleBase } from '@/types'
 
 interface ReminderOption {
@@ -30,9 +31,15 @@ export function ReminderPicker({ open, onClose, onSelect }: Props) {
   const options: ReminderOption[] = useMemo(() => {
     if (!script) return []
     const result: ReminderOption[] = []
-    const inPlayIds = new Set([...players.map((p) => p.roleId).filter(Boolean), ...storytellerRoles])
-    // Fabled the Storyteller brought in from outside the script still have reminders
-    const offScript = storytellerRoles
+    // In play: the characters held, the one a Drunk or a Marionette believes they hold (its
+    // reminders are placed as if it were real), and the Fabled
+    const inPlayIds = new Set([
+      ...players.flatMap((p) => [p.roleId, actedFacadeId(p.roleId, p.facadeRoleId)]).filter((id): id is string => !!id),
+      ...storytellerRoles,
+    ])
+    // Characters from outside the script still have reminders: Fabled the Storyteller brought in,
+    // a Traveller seated from the whole library
+    const offScript = [...inPlayIds]
       .filter((id) => !script.roles.some((r) => r.id === id))
       .map((id) => ROLE_MAP.get(id))
       .filter((r): r is RoleBase => r !== undefined)

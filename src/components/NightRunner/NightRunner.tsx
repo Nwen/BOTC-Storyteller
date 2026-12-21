@@ -148,13 +148,27 @@ export function NightRunner() {
     setChecked(new Set([...checked].map((i) => indexOf(steps[i]?.id ?? '')).filter((j) => j >= 0)))
   }
 
+  // The Marionette believes it is good: it sleeps through Minion info, and the other Minions do not learn it
+  const marionette = players.find((p) => p.roleId === 'marionette')
+  const wokenMinionIds = useMemo(
+    () => minionPlayerIds.filter((id) => id !== marionette?.id),
+    [minionPlayerIds, marionette],
+  )
+
   /** Who is awake for this step, to light them up on the mini grimoire */
   const awakeIds = useMemo(() => {
     if (!step) return new Set<string>()
-    if (step.id === 'minioninfo') return new Set([...minionPlayerIds, ...(demonPlayerId ? [demonPlayerId] : [])])
+    if (step.id === 'minioninfo') return new Set(wokenMinionIds)
     if (step.id === 'demoninfo') return new Set(demonPlayerId ? [demonPlayerId] : [])
     // The dead stay asleep: their seat is not lit
     return new Set((step.actors ?? []).filter((a) => !a.dead).map((a) => a.playerId))
+  }, [step, wokenMinionIds, demonPlayerId])
+
+  /** Who is pointed at without being woken: the Demon for the Minions, the Minions for the Demon */
+  const pointedIds = useMemo(() => {
+    if (step?.id === 'minioninfo') return new Set(demonPlayerId ? [demonPlayerId] : [])
+    if (step?.id === 'demoninfo') return new Set(minionPlayerIds)
+    return new Set<string>()
   }, [step, minionPlayerIds, demonPlayerId])
 
   const onNext = () => {
@@ -210,6 +224,10 @@ export function NightRunner() {
   const believers = living.filter((a) => a.realRole)
   // Sheets within reach: whoever is awake, and the dead holders too (to bring one back, to check a reminder)
   const concerned = players.filter((p) => awakeIds.has(p.id) || actors.some((a) => a.playerId === p.id))
+  // Minion info and Demon info have no holder: name who is woken all the same
+  const wokenForInfo: NightActor[] = step?.type === 'special'
+    ? players.filter((p) => awakeIds.has(p.id)).map((p) => ({ playerId: p.id, name: p.name, dead: !p.isAlive }))
+    : []
 
   return (
     <div className="b-night h-full grid grid-rows-[auto_minmax(0,1fr)_auto_auto]">
@@ -242,8 +260,8 @@ export function NightRunner() {
             <StepCoin step={step} role={role} size={76} />
             <div className="min-w-0">
               <h2 className={step.type === 'special' ? 'text-yellow-400' : ''}>{step.label}</h2>
-              {living.length > 0 ? (
-                <p>Awake: <NameList actors={living} /></p>
+              {living.length > 0 || wokenForInfo.length > 0 ? (
+                <p>Awake: <NameList actors={living.length > 0 ? living : wokenForInfo} /></p>
               ) : step.type === 'role' && actors.length === 0 ? (
                 <p>Nobody holds this character: pretend to wake someone, or skip.</p>
               ) : null}
@@ -276,13 +294,22 @@ export function NightRunner() {
           {step.id === 'minioninfo' && (
             <div className="b-box evil">
               <span className="b-eyebrow">Minion info</span>
-              Tell the Minions who the Demon is, and (with 3 or more Minions) who each other is.
+              Wake the Minions together: they see each other. Point to the Demon, who stays asleep, and
+              show {'«\u00a0This is the Demon\u00a0»'}.
+              {marionette && (
+                <> Leave <b>{marionette.name}</b> asleep: the Marionette believes it is good, and the other Minions do
+                  not learn who it is.</>
+              )}
             </div>
           )}
           {step.id === 'demoninfo' && (
             <div className="b-box evil">
               <span className="b-eyebrow">Demon info</span>
-              Tell the Demon who the Minions are, and show 3 not-in-play good characters as bluffs.
+              Wake the Demon. Point to the Minions, who stay asleep, and show {'«\u00a0These are your Minions\u00a0»'},
+              then show 3 good characters that are not in play as bluffs.
+              {marionette && (
+                <> Then point to <b>{marionette.name}</b> and show the Marionette token.</>
+              )}
             </div>
           )}
 
@@ -326,7 +353,7 @@ export function NightRunner() {
                 player={p}
                 index={i}
                 count={players.length}
-                className={awakeIds.has(p.id) ? 'awake' : ''}
+                className={awakeIds.has(p.id) ? 'awake' : pointedIds.has(p.id) ? 'pointed' : ''}
                 label={null}
                 showReminders={false}
                 onClick={() => openPlayer(p.id)}
@@ -337,6 +364,7 @@ export function NightRunner() {
         <div className="flex flex-col gap-3 min-w-0">
           <ul className="b-legend !border-t-0 !pt-1">
             <li><i className="lg awake" />Awake for this step</li>
+            {pointedIds.size > 0 && <li><i className="lg pointed" />Pointed at, asleep</li>}
             <li><i className="lg dead" />Dead</li>
             <li className="text-gray-400 text-[13px]">Tap a seat to open its sheet.</li>
           </ul>
