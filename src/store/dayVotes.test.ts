@@ -17,6 +17,7 @@ vi.hoisted(() => {
 
 import { useGameStore } from './gameStore'
 import { onTheBlock } from '@/lib/voteLogic'
+import { ROLE_MAP } from '@/lib/scriptImport'
 
 const game = () => useGameStore.getState()
 const id = (name: string) => game().players.find((p) => p.name === name)!.id
@@ -142,5 +143,177 @@ describe('façade', () => {
     expect(game().players[0]?.facadeRoleId).toBe('washerwoman')
     game().setPlayerRole(id('Ana'), 'lunatic')
     expect(game().players[0]?.facadeRoleId).toBeNull()
+  })
+})
+
+describe('exile of a Traveller', () => {
+  beforeEach(() => {
+    game().newGame()
+    for (const name of ['Ana', 'Ben', 'Cid', 'Dee', 'Eli', 'Fay']) game().addPlayer(name)
+    game().setPlayerRole(id('Fay'), 'thief')
+    game().startDay()
+  })
+
+  /** Call for Fay's exile and have these players support it */
+  function exile(by: string, supporters: string[]) {
+    game().callExile(id(by), id('Fay'))
+    const all = game().nominations
+    const call = all[all.length - 1]!
+    supporters.forEach((name) => game().recordVote(call.id, id(name), 'yes'))
+    game().closeVote(call.id)
+    return game().nominations.find((n) => n.id === call.id)!
+  }
+
+  it('succeeds with half of all the players, dead supporters keeping their vote token', () => {
+    game().killPlayer(id('Ana'))
+    game().killPlayer(id('Ben'))
+    const call = exile('Ana', ['Ana', 'Ben', 'Cid'])
+    expect(call).toMatchObject({ kind: 'exile', isResolved: true, yesCount: 3, threshold: 3, exiled: true, executed: false })
+    expect(game().players.find((p) => p.name === 'Fay')?.isAlive).toBe(false)
+    expect(game().players.filter((p) => !p.ghostVoteAvailable)).toEqual([])
+    expect(game().log.slice(-2).map((e) => e.text)).toEqual(['Fay is exiled (3 of 6 players)', 'Fay died'])
+  })
+
+  it('fails below half, and the Traveller lives', () => {
+    const call = exile('Ana', ['Ana', 'Ben'])
+    expect(call).toMatchObject({ exiled: false, yesCount: 2, threshold: 3 })
+    expect(game().players.find((p) => p.name === 'Fay')?.isAlive).toBe(true)
+    expect(lastLog()).toBe('Exile of Fay fails: 2, 3 needed')
+  })
+
+  it('is neither the nomination of the day nor its execution', () => {
+    exile('Ana', ['Ana', 'Ben', 'Cid'])
+    expect(blockName()).toBeNull()
+    // Ana called the exile and can still nominate; an execution can still happen
+    game().executeNominee(vote('Ana', 'Ben', 3))
+    expect(game().players.find((p) => p.name === 'Ben')?.isAlive).toBe(false)
+  })
+})
+
+describe('execution without a vote', () => {
+  beforeEach(() => {
+    game().newGame()
+    for (const name of ['Ana', 'Ben', 'Cid', 'Dee', 'Eli', 'Fay']) game().addPlayer(name)
+    game().startDay()
+  })
+
+  it('is the execution of the day: the block is closed after it', () => {
+    const onBen = vote('Ana', 'Ben', 3)
+    game().executePlayer(id('Ana')) // Ben was the Virgin
+    expect(game().players.find((p) => p.name === 'Ana')?.isAlive).toBe(false)
+    expect(lastLog()).toBe('Ana was executed without a vote')
+    game().executeNominee(onBen)
+    expect(game().players.find((p) => p.name === 'Ben')?.isAlive).toBe(true)
+    game().executePlayer(id('Cid'))
+    expect(game().players.find((p) => p.name === 'Cid')?.isAlive).toBe(true)
+  })
+
+  it('is forgotten the next day', () => {
+    game().executePlayer(id('Ana'))
+    game().startNight(); game().startDawn(); game().startDay()
+    expect(game().nominations).toEqual([])
+  })
+
+  it('of a dead player still counts, and they do not die twice', () => {
+    game().killPlayer(id('Ana'))
+    game().executePlayer(id('Ana'))
+    expect(game().log.filter((e) => e.text === 'Ana died')).toHaveLength(1)
+    expect(lastLog()).toBe('Ana was executed without a vote (already dead)')
+    expect(game().nominations.some((n) => n.executed)).toBe(true)
+  })
+})
+
+describe('corrected vote count', () => {
+  beforeEach(() => {
+    game().newGame()
+    for (const name of ['Ana', 'Ben', 'Cid', 'Dee', 'Eli', 'Fay']) game().addPlayer(name)
+  })
+
+  it('is frozen with the vote: a Bureaucrat vote worth three puts the nominee on the block', () => {
+    game().addNomination(id('Ana'), id('Ben'))
+    const nom = game().nominations[0]!
+    game().recordVote(nom.id, id('Cid'), 'yes')
+    game().adjustVote(nom.id, 1)
+    game().adjustVote(nom.id, 1)
+    game().closeVote(nom.id)
+    expect(game().nominations[0]).toMatchObject({ yesCount: 3, threshold: 3, adjust: 2 })
+    expect(blockName()).toBe('Ben')
+    // Too late once the vote is closed
+    game().adjustVote(nom.id, -3)
+    expect(game().nominations[0]?.adjust).toBe(2)
+  })
+})
+
+describe('back from the dead', () => {
+  beforeEach(() => {
+    game().newGame()
+    game().addPlayer('Ana')
+  })
+
+  it('gives the vote token back', () => {
+    game().killPlayer(id('Ana'))
+    game().spendGhostVote(id('Ana'))
+    game().revivePlayer(id('Ana'))
+    game().killPlayer(id('Ana'))
+    expect(game().players[0]).toMatchObject({ isAlive: false, ghostVoteAvailable: true })
+  })
+})
+
+describe('bluffs', () => {
+  beforeEach(() => {
+    game().newGame()
+    game().addPlayer('Ana')
+  })
+
+  it('stop at three', () => {
+    for (const roleId of ['chef', 'empath', 'monk', 'mayor', 'chef']) game().addBluff(roleId)
+    expect(game().bluffs).toEqual(['chef', 'empath', 'monk'])
+  })
+
+  it('lose a character that a player gets', () => {
+    for (const roleId of ['chef', 'empath', 'monk']) game().addBluff(roleId)
+    game().setPlayerRole(id('Ana'), 'empath')
+    expect(game().bluffs).toEqual(['chef', 'monk'])
+  })
+})
+
+describe('deal at random', () => {
+  const TB = ['washerwoman', 'librarian', 'investigator', 'chef', 'empath', 'fortuneteller', 'undertaker', 'monk',
+    'ravenkeeper', 'virgin', 'slayer', 'soldier', 'mayor', 'butler', 'drunk', 'recluse', 'saint',
+    'poisoner', 'spy', 'scarletwoman', 'baron', 'imp']
+
+  beforeEach(() => {
+    game().newGame()
+    game().loadScript({ meta: { name: 'TB' }, roles: TB.map((roleId) => ROLE_MAP.get(roleId)!) })
+  })
+
+  const seatPlayers = (n: number) => { for (let i = 0; i < n; i++) game().addPlayer(`P${i}`) }
+  const teamOf = (roleId: string | null) => (roleId ? ROLE_MAP.get(roleId)?.team : undefined)
+
+  it('leaves a seated Traveller alone and deals for the others', () => {
+    seatPlayers(8)
+    game().setPlayerRole(id('P3'), 'thief')
+    const report = game().randomizeRoles()!
+    expect(report.travellers).toBe(1)
+    expect(game().players.find((p) => p.name === 'P3')?.roleId).toBe('thief')
+    const dealt = game().players.filter((p) => p.name !== 'P3')
+    expect(dealt.every((p) => p.roleId && teamOf(p.roleId) !== 'traveler')).toBe(true)
+    // Seven players: one Minion, one Demon
+    expect(dealt.filter((p) => teamOf(p.roleId) === 'minion')).toHaveLength(1)
+    expect(dealt.filter((p) => teamOf(p.roleId) === 'demon')).toHaveLength(1)
+  })
+
+  it('does nothing above 15 players', () => {
+    seatPlayers(16)
+    expect(game().randomizeRoles()).toBeNull()
+    expect(game().players.every((p) => p.roleId === null)).toBe(true)
+  })
+
+  it('drops the bluffs of the previous deal', () => {
+    seatPlayers(7)
+    game().randomizeRoles()
+    game().addBluff('mayor')
+    game().randomizeRoles()
+    expect(game().bluffs).toEqual([])
   })
 })

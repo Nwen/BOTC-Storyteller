@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   executionThreshold, countYesVotes, onTheBlock, voteOutcome,
-  eligibleVoters, canNominate,
+  eligibleVoters, canNominate, canCallExile, exileThreshold, thresholdFor, votersFor,
 } from './voteLogic'
 import type { Player, Nomination } from '@/types'
 
@@ -124,4 +124,74 @@ describe('voteOutcome', () => {
   it('fewer votes than the block', () => expect(voteOutcome(2, 2, three)).toBe('short'))
   it('as many votes as the block', () => expect(voteOutcome(3, 2, three)).toBe('tie'))
   it('more votes than the block', () => expect(voteOutcome(4, 2, three)).toBe('block'))
+})
+
+// ─── Exile, executions without a vote, corrected counts ──────────────────────
+
+describe('exile', () => {
+  const call = (overrides: Partial<Nomination> = {}): Nomination => ({
+    id: 'x1', kind: 'exile', nominatorId: 'p4', nomineeId: 'p3', votes: {}, isResolved: false, executed: false,
+    ...overrides,
+  })
+
+  it('needs half of all the players, the dead included', () => {
+    expect(exileThreshold(PLAYERS)).toBe(3) // 5 players, 3 alive
+    expect(thresholdFor(call(), PLAYERS)).toBe(3)
+    expect(thresholdFor({ ...call(), kind: undefined }, PLAYERS)).toBe(2)
+  })
+
+  it('counts every supporter, even a dead player without a vote token', () => {
+    const votes = { p1: 'yes', p4: 'yes', p5: 'yes', p2: 'no' } as const
+    expect(countYesVotes(call({ votes }), PLAYERS)).toBe(3)
+    // The same hands in a vote for execution: Eve has no vote left
+    expect(countYesVotes(call({ votes, kind: undefined }), PLAYERS)).toBe(2)
+    expect(votersFor(call(), PLAYERS).map((p) => p.name)).toEqual(['Alice', 'Bob', 'Carol', 'Dave', 'Eve'])
+  })
+
+  it('is not a nomination: caller and Traveller can still nominate and be nominated', () => {
+    const today = [call({ nominatorId: 'p1', nomineeId: 'p2', isResolved: true })]
+    expect(canNominate('p1', 'p2', today).allowed).toBe(true)
+  })
+
+  it('never goes on the block, whatever its support', () => {
+    const exiled = call({ isResolved: true, yesCount: 5, threshold: 3, exiled: true })
+    expect(onTheBlock([exiled], PLAYERS)).toMatchObject({ nomination: null, votes: 0 })
+  })
+
+  it('can be called once per Traveller per day', () => {
+    expect(canCallExile('p3', [])).toBe(true)
+    expect(canCallExile('p3', [call({ isResolved: true })])).toBe(false)
+    expect(canCallExile('p2', [call({ isResolved: true })])).toBe(true)
+    // A nomination of the same player is something else
+    expect(canCallExile('p3', [call({ kind: undefined })])).toBe(true)
+  })
+})
+
+describe('self-nomination', () => {
+  it('is allowed', () => {
+    expect(canNominate('p1', 'p1', []).allowed).toBe(true)
+  })
+})
+
+describe('an execution without a vote', () => {
+  const direct: Nomination = {
+    id: 'd1', kind: 'direct', nominatorId: '', nomineeId: 'p2', votes: {}, isResolved: true, executed: true,
+  }
+
+  it('is neither a nomination nor on the block', () => {
+    expect(canNominate('p1', 'p2', [direct]).allowed).toBe(true)
+    expect(onTheBlock([direct], PLAYERS).nomination).toBeNull()
+  })
+})
+
+describe('corrected count', () => {
+  const nom = (adjust: number): Nomination => ({
+    id: 'n1', nominatorId: 'p1', nomineeId: 'p2', votes: { p1: 'yes', p3: 'yes' }, isResolved: false, executed: false, adjust,
+  })
+
+  it('adds to the hands (Bureaucrat) or takes from them (Thief), never below zero', () => {
+    expect(countYesVotes(nom(2), PLAYERS)).toBe(4)
+    expect(countYesVotes(nom(-2), PLAYERS)).toBe(0)
+    expect(countYesVotes(nom(-5), PLAYERS)).toBe(0)
+  })
 })
