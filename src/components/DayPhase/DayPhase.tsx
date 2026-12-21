@@ -1,28 +1,37 @@
 import { useMemo, useState } from 'react'
-import { ArrowRight, Axe, Check, Gavel, Hand, Sun, Undo2, Users, X } from 'lucide-react'
+import { ArrowRight, Axe, Check, DoorOpen, Gavel, Hand, Minus, Plus, Sun, Undo2, Users, X } from 'lucide-react'
 import { useGameStore } from '@/store/gameStore'
 import { useUiStore } from '@/store/uiStore'
+import { useRolePool } from '@/hooks/useRolePool'
 import {
-  type Block, canNominate, countYesVotes, eligibleVoters, executionThreshold, onTheBlock, voteOutcome, votesFor,
+  type Block, canCallExile, canNominate, countYesVotes, executionThreshold, isExile, isNomination, onTheBlock,
+  thresholdFor, voteOutcome, votersFor, votesFor,
 } from '@/lib/voteLogic'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { BlockMark, ClockRing, Seat } from '@/components/Grimoire/Seat'
 import type { Nomination, Player, VoteChoice } from '@/types'
 
 /** Voters in voting order: clockwise from the seat after the nominee, ending with the nominee */
-function votingOrder(players: Player[], nominee: Player | undefined): Player[] {
-  const eligible = new Set(eligibleVoters(players).map((p) => p.id))
-  const start = nominee ? players.indexOf(nominee) + 1 : 0
+function votingOrder(players: Player[], nomination: Nomination): Player[] {
+  const eligible = new Set(votersFor(nomination, players).map((p) => p.id))
+  const start = players.findIndex((p) => p.id === nomination.nomineeId) + 1
   return players.map((_, k) => players[(start + k) % players.length]!).filter((p) => eligible.has(p.id))
 }
 
 export function DayPhase() {
-  const { players, nominations, phase, addNomination, recordVote, closeVote, executeNominee } = useGameStore()
+  const {
+    players, nominations, phase,
+    addNomination, callExile, recordVote, adjustVote, closeVote, executeNominee, executePlayer,
+  } = useGameStore()
   const rolesHidden = useUiStore((s) => s.rolesHidden)
+  const pool = useRolePool()
   const [activeId, setActiveId] = useState<string | null>(null)
   const [nominatorId, setNominatorId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [confirmExecute, setConfirmExecute] = useState(false)
+  /** Execution without a vote: the Storyteller is picking who, then confirms */
+  const [picking, setPicking] = useState(false)
+  const [directId, setDirectId] = useState<string | null>(null)
 
   const canVote = phase === 'day' || phase === 'dusk'
   const threshold = executionThreshold(players)
@@ -33,10 +42,20 @@ export function DayPhase() {
   const nameOf = (id: string) => players.find((p) => p.id === id)?.name ?? '?'
   const onBlock = canVote && !executedToday && block.nomination ? players.find((p) => p.id === block.nomination!.nomineeId) : undefined
 
+  // Travellers are exiled, not executed
+  const travellerIds = useMemo(() => {
+    const roleIds = new Set(pool.filter((r) => r.team === 'traveler').map((r) => r.id))
+    return new Set(players.filter((p) => p.roleId && roleIds.has(p.roleId)).map((p) => p.id))
+  }, [pool, players])
+  /** Living Travellers nobody has called to exile today */
+  const exilable = players.filter((p) => travellerIds.has(p.id) && p.isAlive && canCallExile(p.id, nominations))
+
   const active = nominations.find((n) => n.id === activeId && !n.isResolved) ?? null
+  const exile = active !== null && isExile(active)
+  const needed = active ? thresholdFor(active, players) : threshold
   const nominee = active ? players.find((p) => p.id === active.nomineeId) : undefined
   const nominator = active ? players.find((p) => p.id === active.nominatorId) : undefined
-  const order = useMemo(() => (active ? votingOrder(players, nominee) : []), [active, players, nominee])
+  const order = useMemo(() => (active ? votingOrder(players, active) : []), [active, players])
   const choiceOf = (id: string): VoteChoice => (active?.votes[id] as VoteChoice | undefined) ?? null
   const current = order.find((p) => choiceOf(p.id) === null) ?? null
   const yes = active ? countYesVotes(active, players) : 0
@@ -60,21 +79,38 @@ export function DayPhase() {
       return
     }
     if (!canVote) return setError('Nominations open during the day.')
-    if (executedToday) return setError('There was an execution today: the day can end.')
+    if (picking) return setDirectId(p.id)
     if (!nominatorId) {
-      if (!p.isAlive) return setError('Dead players cannot nominate.')
-      if (nominations.some((n) => n.nominatorId === p.id)) return setError(`${p.name} has already nominated today.`)
+      // Anyone may call for an exile: a dead player, someone who has nominated, even after the execution
+      if (whyNoNomination(p) && exilable.length === 0) return setError(whyNoNomination(p))
       setNominatorId(p.id)
       return
     }
-    if (p.id === nominatorId) { setNominatorId(null); return }
-    const check = canNominate(nominatorId, p.id, nominations)
-    if (!check.allowed) return setError(check.reason ?? 'Cannot nominate.')
-    addNomination(nominatorId, p.id)
+    const by = players.find((x) => x.id === nominatorId)
+    if (!by) return setNominatorId(null)
+    if (travellerIds.has(p.id)) {
+      if (!p.isAlive) return setError(`${p.name} is dead: there is nobody to exile.`)
+      if (!canCallExile(p.id, nominations)) return setError(`The exile of ${p.name} was already called today.`)
+      callExile(by.id, p.id)
+    } else {
+      // The same seat twice: players may nominate themselves
+      if (whyNoNomination(by)) return setError(whyNoNomination(by))
+      const check = canNominate(by.id, p.id, nominations)
+      if (!check.allowed) return setError(check.reason ?? 'Cannot nominate.')
+      addNomination(by.id, p.id)
+    }
     const all = useGameStore.getState().nominations
     const added = all[all.length - 1]
     setNominatorId(null)
     if (added) setActiveId(added.id)
+  }
+
+  /** Why this player cannot nominate for execution right now, or null */
+  const whyNoNomination = (p: Player): string | null => {
+    if (!p.isAlive) return 'Dead players cannot nominate.'
+    if (executedToday) return 'There was an execution today: the day can end.'
+    if (nominations.some((n) => isNomination(n) && n.nominatorId === p.id)) return `${p.name} has already nominated today.`
+    return null
   }
 
   const vote = (choice: 'yes' | 'no') => {
@@ -100,6 +136,13 @@ export function DayPhase() {
     setConfirmExecute(false)
   }
 
+  const directPlayer = players.find((p) => p.id === directId)
+  const executeDirect = () => {
+    if (directId) executePlayer(directId)
+    setDirectId(null)
+    setPicking(false)
+  }
+
   if (players.length === 0) {
     return (
       <div className="h-full grid place-items-center text-center text-gray-400">
@@ -113,7 +156,9 @@ export function DayPhase() {
   }
 
   const pendingNominator = players.find((p) => p.id === nominatorId)
-  const outcome = active ? voteOutcome(yes, threshold, block) : null
+  const exileOnly = pendingNominator ? whyNoNomination(pendingNominator) !== null : false
+  const outcome = active && !exile ? voteOutcome(yes, threshold, block) : null
+  const adjust = active?.adjust ?? 0
   const up = handDeg !== null && Math.sin((handDeg * Math.PI) / 180) > 0.2
 
   return (
@@ -146,14 +191,19 @@ export function DayPhase() {
               else if (choice === 'yes') { label = 'Hand up'; labelCls = 'vtag-yes' }
               else if (choice === 'no') { label = 'No'; labelCls = 'vtag-no' }
               else if (current?.id === p.id) { label = 'To vote'; labelCls = 'vtag-now' }
-              else if (!p.isAlive) { label = 'Ghost vote'; labelCls = 'vtag-muted' }
+              else if (!p.isAlive && !exile) { label = 'Ghost vote'; labelCls = 'vtag-muted' }
               else label = null
-              if (p.id === active.nomineeId && choice === null) { label = 'Nominee'; labelCls = 'vtag-nom' }
+              if (p.id === active.nomineeId && choice === null) { label = exile ? 'To exile' : 'Nominee'; labelCls = 'vtag-nom' }
             } else {
               if (p.id === nominatorId) cls = 'nominator'
-              const wasNominated = nominations.some((n) => n.nomineeId === p.id)
-              const hasNominated = nominations.some((n) => n.nominatorId === p.id)
+              const wasNominated = nominations.some((n) => isNomination(n) && n.nomineeId === p.id)
+              const hasNominated = nominations.some((n) => isNomination(n) && n.nominatorId === p.id)
+              const exileCall = nominations.find((n) => isExile(n) && n.nomineeId === p.id)
               if (blocked) { label = 'On the block'; labelCls = 'vtag-block' }
+              else if (exileCall) {
+                label = exileCall.exiled ? 'Exiled' : exileCall.isResolved ? 'Exile failed' : 'Exile called'
+                labelCls = exileCall.isResolved ? 'vtag-muted' : 'vtag-nom'
+              }
               else if (wasNominated) { label = 'Nominated'; labelCls = 'vtag-nom' }
               else if (hasNominated) { label = 'Has nominated'; labelCls = 'vtag-muted' }
             }
@@ -185,15 +235,34 @@ export function DayPhase() {
         <div className={`b-hub day ${up ? 'up' : ''}`}>
           {active && nominee ? (
             <>
-              <span className="b-eyebrow">Vote on {nominee.name}</span>
+              <span className="b-eyebrow">{exile ? `Exile ${nominee.name}?` : `Vote on ${nominee.name}`}</span>
               <small>
-                {current ? <><b className="text-gray-50">{current.name}</b> votes</> : 'Everyone has voted'}
+                {current
+                  ? <><b className="text-gray-50">{current.name}</b> {exile ? 'supports it?' : 'votes'}</>
+                  : exile ? 'Everyone has answered' : 'Everyone has voted'}
+              </small>
+            </>
+          ) : picking ? (
+            <>
+              <span className="b-eyebrow">Execution without a vote</span>
+              <small>Tap the player to execute.</small>
+            </>
+          ) : pendingNominator ? (
+            <>
+              <span className="b-eyebrow">{exileOnly ? 'Exile' : 'Nominations'}</span>
+              <small>
+                {exileOnly
+                  ? <><b className="text-gray-50">{pendingNominator.name}</b> can only call for an exile: tap the Traveller.</>
+                  : <>Who does <b className="text-gray-50">{pendingNominator.name}</b> nominate{exilable.length > 0 ? ', or want exiled' : ''}?</>}
               </small>
             </>
           ) : executedPlayer ? (
             <>
               <span className="b-eyebrow">Execution done</span>
-              <small>The day can end: move on to dusk with the phase button.</small>
+              <small>
+                The day can end: move on to dusk with the phase button.
+                {canVote && exilable.length > 0 && ' An exile can still be called.'}
+              </small>
             </>
           ) : onBlock ? (
             <>
@@ -208,7 +277,7 @@ export function DayPhase() {
               <span className="b-eyebrow">{canVote && block.tied.length > 0 ? `Tie at ${block.votes}: nobody on the block` : 'Nominations'}</span>
               <small>
                 {!canVote ? 'Nominations open during the day.'
-                  : pendingNominator ? <>Who does <b className="text-gray-50">{pendingNominator.name}</b> nominate?</>
+                  : exilable.length > 0 ? 'Tap who nominates, then who is nominated. A Traveller is exiled instead.'
                   : 'Tap who nominates, then who is nominated.'}
               </small>
             </>
@@ -223,22 +292,43 @@ export function DayPhase() {
           <>
             <div className="b-votegrid grid grid-cols-2 gap-4 max-[620px]:grid-cols-1">
               <div className="b-vcount">
-                <span className="b-eyebrow">{nominator.name} <ArrowRight size={15} /> {nominee.name}</span>
-                <div className="b-vcnum"><span>{yes}</span><small>of {threshold} needed</small></div>
+                <span className="b-eyebrow">
+                  {exile && <DoorOpen size={15} />}{nominator.name} <ArrowRight size={15} /> {nominee.name}
+                </span>
+                <div className="b-vcnum"><span>{yes}</span><small>of {needed} needed</small></div>
                 <div className="b-bars" aria-hidden="true">
-                  {Array.from({ length: Math.max(threshold, yes) }, (_, k) => <i key={k} className={k < yes ? 'on' : ''} />)}
+                  {Array.from({ length: Math.max(needed, yes) }, (_, k) => <i key={k} className={k < yes ? 'on' : ''} />)}
                 </div>
                 {outcome && <OutcomeLine outcome={outcome} threshold={threshold} block={block} nameOf={nameOf} />}
+                {exile && (
+                  <small className="text-[13.5px] b-sub">
+                    {yes >= needed
+                      ? `${nominee.name} is exiled when the call closes`
+                      : `Half of the ${players.length} players, the dead included. No vote token is spent.`}
+                  </small>
+                )}
+                {!exile && (
+                  <div className="flex items-center gap-2 text-[13.5px] b-sub" title="When a vote does not count for one: Bureaucrat (three), Thief (negative)">
+                    <button className="b-btn ghost small b-step-btn" onClick={() => adjustVote(active.id, -1)} aria-label="Count one vote less">
+                      <Minus size={15} />
+                    </button>
+                    <span className="tabular-nums">Correction {adjust > 0 ? '+' : adjust < 0 ? '−' : ''}{Math.abs(adjust)}</span>
+                    <button className="b-btn ghost small b-step-btn" onClick={() => adjustVote(active.id, 1)} aria-label="Count one vote more">
+                      <Plus size={15} />
+                    </button>
+                    <span className="text-[12.5px]">Bureaucrat, Thief…</span>
+                  </div>
+                )}
               </div>
               <div className="flex flex-col gap-2.5">
-                <span className="b-eyebrow">{current ? `${current.name}${current.isAlive ? '' : ' (ghost vote)'}` : 'All votes in'}</span>
+                <span className="b-eyebrow">{current ? `${current.name}${current.isAlive || exile ? '' : ' (ghost vote)'}` : exile ? 'Everyone has answered' : 'All votes in'}</span>
                 <div className="b-seg big" role="group" aria-label="Vote">
                   <button onClick={() => vote('yes')} disabled={!current}><Hand size={20} />Hand up</button>
                   <button onClick={() => vote('no')} disabled={!current}><X size={20} />No</button>
                 </div>
                 <div className="flex gap-2">
                   <button className="b-btn ghost small" onClick={undo}><Undo2 size={17} />Back</button>
-                  <button className="b-btn ghost small" onClick={() => setActiveId(null)}>Leave the vote open</button>
+                  <button className="b-btn ghost small" onClick={() => setActiveId(null)}>{exile ? 'Leave the call open' : 'Leave the vote open'}</button>
                 </div>
               </div>
             </div>
@@ -247,7 +337,7 @@ export function DayPhase() {
               onClick={close}
               title={current ? 'Players who have not voted count as no' : undefined}
             >
-              <Check size={19} />{current ? 'Close the vote now' : 'Close the vote'}
+              <Check size={19} />{exile ? 'Close the exile call' : current ? 'Close the vote now' : 'Close the vote'}
             </button>
           </>
         ) : (
@@ -258,9 +348,17 @@ export function DayPhase() {
               {nominations.map((nom) => (
                 <NominationChip key={nom.id} nomination={nom} players={players} block={block} onOpen={() => { setError(null); setActiveId(nom.id) }} />
               ))}
-              {pendingNominator && (
-                <button className="b-btn ghost small ml-auto" onClick={() => setNominatorId(null)}>
+              {pendingNominator || picking ? (
+                <button className="b-btn ghost small ml-auto" onClick={() => { setNominatorId(null); setPicking(false) }}>
                   <X size={16} />Cancel
+                </button>
+              ) : canVote && !executedToday && (
+                <button
+                  className="b-btn ghost small ml-auto"
+                  onClick={() => { setError(null); setPicking(true) }}
+                  title="An execution that does not come from the block: Virgin, Judge, Vizier…"
+                >
+                  <Gavel size={16} />Execute without a vote
                 </button>
               )}
             </div>
@@ -294,6 +392,17 @@ export function DayPhase() {
         onConfirm={execute}
         onCancel={() => setConfirmExecute(false)}
       />
+      <ConfirmDialog
+        open={directPlayer !== undefined}
+        title={`Execute ${directPlayer?.name ?? ''} without a vote?`}
+        message={`For an execution that does not come from the block: Virgin, Judge, Vizier… ${
+          directPlayer?.isAlive ? `${directPlayer.name} dies` : `${directPlayer?.name ?? ''} is already dead`
+        }, and it is today's execution: nobody else can be executed.`}
+        confirmLabel="Execute"
+        danger
+        onConfirm={executeDirect}
+        onCancel={() => setDirectId(null)}
+      />
     </div>
   )
 }
@@ -323,19 +432,34 @@ function NominationChip({ nomination, players, block, onOpen }: Readonly<{
   const on = players.find((p) => p.id === nomination.nomineeId)
   const yes = votesFor(nomination, players)
   const onBlock = block.nomination?.id === nomination.id
-  const status = !nomination.isResolved ? 'vote open'
-    : nomination.executed ? 'executed'
-    : onBlock ? 'on the block'
-    : block.tied.includes(nomination) ? 'tie'
-    : yes >= (nomination.threshold ?? executionThreshold(players)) ? 'off the block'
-    : 'not enough'
+  if (nomination.kind === 'direct') {
+    return (
+      <span className="b-chip evil">
+        <Gavel size={16} className="shrink-0" />
+        <span>{on?.name ?? '?'}</span>
+        <small>· executed without a vote</small>
+      </span>
+    )
+  }
+  let status: string
+  if (isExile(nomination)) {
+    status = !nomination.isResolved ? 'exile call open' : nomination.exiled ? 'exiled' : 'exile fails'
+  } else {
+    status = !nomination.isResolved ? 'vote open'
+      : nomination.executed ? 'executed'
+      : onBlock ? 'on the block'
+      : block.tied.includes(nomination) ? 'tie'
+      : yes >= (nomination.threshold ?? executionThreshold(players)) ? 'off the block'
+      : 'not enough'
+  }
   return (
     <button
-      className={`b-chip ${nomination.executed || onBlock ? 'evil' : 'static'} ${nomination.isResolved ? '' : '!cursor-pointer !border-yellow-600'}`}
+      className={`b-chip ${nomination.executed || nomination.exiled || onBlock ? 'evil' : 'static'} ${nomination.isResolved ? '' : '!cursor-pointer !border-yellow-600'}`}
       onClick={nomination.isResolved ? undefined : onOpen}
       disabled={nomination.isResolved}
-      title={nomination.isResolved ? undefined : 'Resume this vote'}
+      title={nomination.isResolved ? undefined : isExile(nomination) ? 'Resume this exile call' : 'Resume this vote'}
     >
+      {isExile(nomination) && <DoorOpen size={16} className="shrink-0" />}
       <span>{by?.name ?? '?'}</span>
       <ArrowRight size={16} className="shrink-0 text-yellow-400" />
       <span>{on?.name ?? '?'}</span>
