@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildNightOrder } from './nightOrder'
+import { buildNightOrder, WAKES_INSTEAD } from './nightOrder'
 import { BASE_ROLES, ROLE_MAP } from './scriptImport'
 import { isStorytellerTeam } from './storytellerRoles'
 import type { LoadedScript, Player, RoleBase } from '@/types'
@@ -270,11 +270,75 @@ describe('small games and characters from outside the script', () => {
     expect(other.find((s) => s.id === 'thief')?.actors?.map((a) => a.name)).toEqual(['P7'])
   })
 
+  it('wake a Lunatic from outside the script, between Minion info and Demon info', () => {
+    const players = table(['washerwoman', 'poisoner', 'imp', null, null, null, 'lunatic'])
+    expect(first(players)).toEqual(['dusk', 'minioninfo', 'lunatic', 'demoninfo', 'poisoner', 'washerwoman', 'dawn'])
+    const other = buildNightOrder('other', script, players, BASE_ROLES)
+    expect(other.map((s) => s.id)).toEqual(['dusk', 'poisoner', 'lunatic', 'imp', 'dawn'])
+    expect(other.find((s) => s.id === 'lunatic')?.actors?.map((a) => a.name)).toEqual(['P6'])
+  })
+
   it('place it in an explicit night list too, before the first character numbered after it', () => {
     const listed: LoadedScript = { ...script, metaOtherNight: ['dusk', 'imp', 'poisoner', 'dawn'] }
     const players = table(['washerwoman', 'poisoner', 'imp', null, null, null, null, 'harlot'])
     // Harlot is numbered before the Imp and the Poisoner: it opens the list
     expect(buildNightOrder('other', listed, players, BASE_ROLES).map((s) => s.id))
       .toEqual(['dusk', 'harlot', 'imp', 'poisoner', 'dawn'])
+  })
+})
+
+// ─── Steps that leave the character's own player asleep ──────────────────────
+
+describe('steps that do not wake their own player', () => {
+  const table = (roleIds: string[]): Player[] => seven(roleIds.map((roleId, i) => ({
+    id: `p${i}`, name: `P${i}`, seatIndex: i, roleId, alignment: 'unknown',
+    isAlive: true, ghostVoteAvailable: true, reminders: [], notes: '',
+  })))
+  const wakes = (night: 'first' | 'other', roleIds: string[]) => {
+    const script: LoadedScript = { meta: {}, roles: roleIds.map(role) }
+    const steps = buildNightOrder(night, script, table(roleIds), BASE_ROLES)
+    return Object.fromEntries(steps.filter((s) => s.type === 'role').map((s) => [s.id, s.wakes]))
+  }
+
+  it('say who is woken instead on the first night', () => {
+    expect(wakes('first', ['king', 'damsel', 'magician', 'marionette', 'washerwoman', 'poisoner', 'imp'])).toEqual({
+      king: 'demon', marionette: 'demon', damsel: 'minions', magician: 'none',
+      washerwoman: undefined, poisoner: undefined,
+    })
+  })
+
+  it('go by the night: the King is shown a character on the other nights, the Damsel wakes if picked', () => {
+    expect(wakes('other', ['king', 'damsel', 'tinker', 'barber', 'imp'])).toEqual({
+      king: undefined, damsel: undefined, tinker: 'none', barber: 'none', imp: undefined,
+    })
+  })
+
+  it('still name the player the step is about', () => {
+    const script: LoadedScript = { meta: {}, roles: ['king', 'imp'].map(role) }
+    const step = buildNightOrder('first', script, table(['king', 'imp']), BASE_ROLES).find((s) => s.id === 'king')
+    expect(step?.actors?.map((a) => a.name)).toEqual(['P0'])
+  })
+
+  it('only lists characters that have a step with a reminder on that night', () => {
+    for (const night of ['first', 'other'] as const) {
+      for (const id of Object.keys(WAKES_INSTEAD[night])) {
+        const r = ROLE_MAP.get(id)
+        expect(r, `${night}: ${id}`).toBeDefined()
+        expect(night === 'first' ? r!.firstNight : r!.otherNight, `${night}: ${id}`).toBeGreaterThan(0)
+        expect(night === 'first' ? r!.firstNightReminder : r!.otherNightReminder, `${night}: ${id}`).toBeTruthy()
+      }
+    }
+  })
+
+  it('never lists a step whose reminder has the character\'s player act or be shown something', () => {
+    // « The X points to… », « The X chooses… », « Show the X… » are steps for the player themself
+    for (const night of ['first', 'other'] as const) {
+      for (const id of Object.keys(WAKES_INSTEAD[night])) {
+        const r = ROLE_MAP.get(id)!
+        const text = (night === 'first' ? r.firstNightReminder : r.otherNightReminder) ?? ''
+        const acts = new RegExp(`The ${r.name} (points|chooses|either|may|shakes|nods)|Show the ${r.name} |Wake the ${r.name}[ :.,]`)
+        expect(acts.test(text), `${night}: ${id}: ${text}`).toBe(false)
+      }
+    }
   })
 })

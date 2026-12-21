@@ -164,16 +164,22 @@ export function NightRunner() {
   /** Who is awake for this step, to light them up on the mini grimoire */
   const awakeIds = useMemo(() => {
     if (!step) return new Set<string>()
-    if (step.id === 'minioninfo') return new Set(wokenMinionIds)
-    if (step.id === 'demoninfo') return new Set(demonPlayerId ? [demonPlayerId] : [])
+    if (step.id === 'minioninfo' || step.wakes === 'minions') return new Set(wokenMinionIds)
+    if (step.id === 'demoninfo' || step.wakes === 'demon') return new Set(demonPlayerId ? [demonPlayerId] : [])
+    // A note to the Storyteller: the app cannot tell who is woken, if anyone
+    if (step.wakes === 'none') return new Set<string>()
     // The dead stay asleep: their seat is not lit
     return new Set((step.actors ?? []).filter((a) => !a.dead).map((a) => a.playerId))
   }, [step, wokenMinionIds, demonPlayerId])
 
-  /** Who is pointed at without being woken: the Demon for the Minions, the Minions for the Demon */
+  /**
+   * Who the step is about without being woken: the Demon for the Minions, the Minions for the Demon,
+   * and the character's own player when the step wakes someone else, or nobody
+   */
   const pointedIds = useMemo(() => {
     if (step?.id === 'minioninfo') return new Set(demonPlayerId ? [demonPlayerId] : [])
     if (step?.id === 'demoninfo') return new Set(minionPlayerIds)
+    if (step?.wakes) return new Set((step.actors ?? []).filter((a) => !a.dead).map((a) => a.playerId))
     return new Set<string>()
   }, [step, minionPlayerIds, demonPlayerId])
 
@@ -236,8 +242,9 @@ export function NightRunner() {
   const believers = living.filter((a) => a.realRole)
   // Sheets within reach: whoever is awake, and the dead holders too (to bring one back, to check a reminder)
   const concerned = players.filter((p) => awakeIds.has(p.id) || actors.some((a) => a.playerId === p.id))
-  // Minion info and Demon info have no holder: name who is woken all the same
-  const wokenForInfo: NightActor[] = step?.type === 'special'
+  // Woken without holding the step's character: the evil team for Minion info and Demon info,
+  // the Demon or the Minions for a step that leaves its own player asleep
+  const wokenOthers: NightActor[] = step?.type === 'special' || step?.wakes
     ? players.filter((p) => awakeIds.has(p.id)).map((p) => ({ playerId: p.id, name: p.name, dead: !p.isAlive }))
     : []
 
@@ -272,8 +279,13 @@ export function NightRunner() {
             <StepCoin step={step} role={role} size={76} />
             <div className="min-w-0">
               <h2 className={step.type === 'special' ? 'text-yellow-400' : ''}>{step.label}</h2>
-              {living.length > 0 || wokenForInfo.length > 0 ? (
-                <p>Awake: <NameList actors={living.length > 0 ? living : wokenForInfo} /></p>
+              {step.wakes && living.length > 0 ? (
+                <p>
+                  {wokenOthers.length > 0 && <>Awake: <NameList actors={wokenOthers} />. </>}
+                  <NameList actors={living} /> {living.length === 1 ? 'stays' : 'stay'} asleep.
+                </p>
+              ) : living.length > 0 || wokenOthers.length > 0 ? (
+                <p>Awake: <NameList actors={living.length > 0 ? living : wokenOthers} /></p>
               ) : step.type === 'role' && actors.length === 0 ? (
                 <p>Nobody holds this character: pretend to wake someone, or skip.</p>
               ) : null}
@@ -284,8 +296,10 @@ export function NightRunner() {
             <p className="b-nightnote">
               <Skull size={18} />
               <span>
-                <NameList actors={dead} /> {dead.length === 1 ? 'is' : 'are'} dead: no waking, unless this ability
-                still works when dead.
+                <NameList actors={dead} /> {dead.length === 1 ? 'is' : 'are'} dead:{' '}
+                {step.wakes
+                  ? 'read the step all the same, some abilities act once their player has died.'
+                  : 'no waking, unless this ability still works when dead.'}
               </span>
             </p>
           )}
@@ -376,7 +390,7 @@ export function NightRunner() {
         <div className="flex flex-col gap-3 min-w-0">
           <ul className="b-legend !border-t-0 !pt-1">
             <li><i className="lg awake" />Awake for this step</li>
-            {pointedIds.size > 0 && <li><i className="lg pointed" />Pointed at, asleep</li>}
+            {pointedIds.size > 0 && <li><i className="lg pointed" />{step?.wakes ? 'Stays asleep' : 'Pointed at, asleep'}</li>}
             <li><i className="lg dead" />Dead</li>
             <li className="text-gray-400 text-[13px]">Tap a seat to open its sheet.</li>
           </ul>

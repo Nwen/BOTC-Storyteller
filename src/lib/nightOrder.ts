@@ -26,6 +26,31 @@ const FIRST_NIGHT_INFO_POSITION: Record<InfoId, number> = {
   demoninfo:  23,
 }
 
+/**
+ * Night steps that do not wake the character's own player, as their night reminder says.
+ * « demon » and « minions »: they are woken to learn about the character, whose player stays
+ * asleep. « none »: a note to the Storyteller, who wakes nobody or someone the app cannot
+ * name (a neighbour, a chosen player, the evil team under a condition).
+ * A step that wakes its own player under a condition (Ravenkeeper, Sage) is not listed.
+ */
+export const WAKES_INSTEAD: Record<'first' | 'other', Readonly<Record<string, NonNullable<NightStep['wakes']>>>> = {
+  first: {
+    king: 'demon', marionette: 'demon',
+    damsel: 'minions', snitch: 'minions', lilmonsta: 'minions',
+    magician: 'none', poppygrower: 'none', lordoftyphon: 'none', xaan: 'none', leviathan: 'none', vizier: 'none',
+    barista: 'none',
+  },
+  other: {
+    lilmonsta: 'minions',
+    // Someone else may be woken: read the reminder
+    barber: 'none', hatter: 'none', poppygrower: 'none', mezepheles: 'none', farmer: 'none', riot: 'none',
+    barista: 'none', cacklejack: 'none',
+    // The Storyteller acts alone
+    xaan: 'none', princess: 'none', legion: 'none', yaggababble: 'none', gossip: 'none', sweetheart: 'none',
+    plaguedoctor: 'none', banshee: 'none', tinker: 'none', moonchild: 'none', grandmother: 'none', leviathan: 'none',
+  },
+}
+
 /** Below this many players (Travellers not counted) the evil team is not told who is who, and gets no bluffs */
 export const MIN_PLAYERS_FOR_INFO = 7
 
@@ -143,12 +168,14 @@ export function buildNightOrder(
       steps.push(specialStep(entry))
       continue
     }
+    const wakes = WAKES_INSTEAD[night][entry.id]
     steps.push({
       type: 'role',
       id: entry.id,
       label: entry.name,
       reminder: entry[reminderField] ?? '',
       actors: actorsOf(entry.id),
+      ...(wakes ? { wakes } : {}),
     })
   }
 
