@@ -1,9 +1,7 @@
 import { useEffect } from 'react'
-import { ArrowLeft, Hand, LockKeyhole, LockKeyholeOpen, Skull, X } from 'lucide-react'
-import { useGameStore } from '@/store/gameStore'
+import { ArrowLeft, LockKeyhole, LockKeyholeOpen } from 'lucide-react'
 import { useUiStore } from '@/store/uiStore'
 import { useSettingsStore } from '@/store/settingsStore'
-import { executionThreshold } from '@/lib/voteLogic'
 import { BatCrest } from '@/components/ui/Glyphs'
 
 /** Absorb back navigation and keyboard shortcuts while players hold the tablet */
@@ -20,68 +18,6 @@ function useKiosk(active: boolean) {
       globalThis.removeEventListener('keydown', onKeyDown)
     }
   }, [active])
-}
-
-/** What the table may see: who is alive, and how many votes an execution needs. No roles. */
-export function TableView() {
-  const open = useUiStore((s) => s.publicView)
-  const concealFromPlayers = useUiStore((s) => s.concealFromPlayers)
-  const players = useGameStore((s) => s.players)
-  useKiosk(open)
-  if (!open) return null
-
-  const seated = [...players].sort((a, b) => a.seatIndex - b.seatIndex)
-  const alive = seated.filter((p) => p.isAlive).length
-  const dead = seated.length - alive
-  const rows = Math.ceil(seated.length / 2)
-
-  return (
-    <div className="b-exhibit" role="dialog" aria-modal="true" aria-label="Table view">
-      <div className="b-extools">
-        <button className="b-exbtn close" onClick={concealFromPlayers} aria-label="Hide" title="Hide">
-          <X size={28} />
-        </button>
-      </div>
-      <section className="b-card">
-        <div className="b-address"><span />Table view<span /></div>
-        <div className="min-h-0 flex flex-col gap-[clamp(14px,2.4dvh,28px)]">
-          <div className="text-center">
-            <h1 className="font-display text-[clamp(40px,7vw,72px)]">
-              <b className="text-yellow-400">{executionThreshold(players)}</b> votes
-            </h1>
-            <h2 className="font-display text-[clamp(22px,3.6vw,34px)] text-gray-300">to execute</h2>
-            <p className="mt-2 text-gray-400 text-[clamp(15px,2.2vw,20px)]">
-              {alive} alive · {dead} dead
-            </p>
-          </div>
-          <div
-            className="grid grid-flow-col gap-x-[clamp(16px,4vw,40px)] gap-y-1 min-h-0 overflow-auto"
-            style={{ gridTemplateRows: `repeat(${rows}, minmax(0, auto))`, gridTemplateColumns: '1fr 1fr' }}
-          >
-            {seated.map((p, i) => (
-              <div
-                key={p.id}
-                className={`flex items-center gap-3 border-b border-gray-700 py-[clamp(6px,1dvh,12px)] text-left ${p.isAlive ? '' : 'text-gray-500'}`}
-              >
-                <span className="w-8 text-gray-400 tabular-nums">{String(i + 1).padStart(2, '0')}</span>
-                <strong className={`grow truncate text-[clamp(18px,2.6vw,26px)] font-semibold ${p.isAlive ? '' : 'line-through decoration-1'}`}>
-                  {p.name}
-                </strong>
-                {!p.isAlive && (
-                  <span className="inline-flex items-center gap-1.5 text-gray-300" aria-label="Dead">
-                    <Skull size={24} />
-                    {p.ghostVoteAvailable && <span className="text-xs text-yellow-400">vote</span>}
-                  </span>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-      <div className="b-tapcue"><Hand size={22} />Tap to hide</div>
-      <button className="b-veil" onClick={concealFromPlayers} aria-label="Hide the table view" />
-    </div>
-  )
 }
 
 /** « For the Storyteller »: shown once the players are done, before the grimoire opens again */

@@ -16,8 +16,8 @@ interface UiState {
   toolsTab: ToolsTab
   /** Player whose sheet is open under the grimoire circle */
   selectedPlayerId: string | null
-  /** Full-screen table view for the players: vote threshold, who is alive */
-  publicView: boolean
+  /** « Hide »: the clock faces show names only, no character, side or reminder */
+  rolesHidden: boolean
   lock: Lock
   setView: (view: View) => void
   setToolsTab: (tab: ToolsTab) => void
@@ -26,7 +26,7 @@ interface UiState {
   selectPlayer: (id: string | null) => void
   /** Open the grimoire on this player's sheet */
   openPlayer: (id: string) => void
-  setPublicView: (on: boolean) => void
+  setRolesHidden: (on: boolean) => void
   /** Players are done looking: lock the grimoire if the settings ask for it */
   concealFromPlayers: () => void
   /** « I'm the Storyteller » on the lock screen */
@@ -55,17 +55,19 @@ export const useUiStore = create<UiState>()((set) => ({
   view: 'grimoire',
   toolsTab: 'setup',
   selectedPlayerId: null,
-  publicView: false,
+  rolesHidden: false,
   lock: readGuestFlag() ? 'locked' : 'none',
   setView: (view) => set({ view }),
   setToolsTab: (toolsTab) => set({ toolsTab }),
   goToPlayerInfo: () => set({ view: 'tools', toolsTab: 'info' }),
   selectPlayer: (selectedPlayerId) => set({ selectedPlayerId }),
-  openPlayer: (id) => set({ view: 'grimoire', selectedPlayerId: id }),
-  setPublicView: (publicView) => set({ publicView }),
+  // Asking for a sheet shows the roles again
+  openPlayer: (id) => set({ view: 'grimoire', selectedPlayerId: id, rolesHidden: false }),
+  // Hiding also closes the open sheet
+  setRolesHidden: (rolesHidden) => set(rolesHidden ? { rolesHidden, selectedPlayerId: null } : { rolesHidden }),
   concealFromPlayers: () => {
     const { lockAfterReveal, confirmUnlock } = useSettingsStore.getState()
-    set({ publicView: false, lock: lockAfterReveal ? 'locked' : confirmUnlock ? 'confirm' : 'none' })
+    set({ lock: lockAfterReveal ? 'locked' : confirmUnlock ? 'confirm' : 'none' })
   },
   unlock: () => set({ lock: useSettingsStore.getState().confirmUnlock ? 'confirm' : 'none' }),
   keepLocked: () => set({ lock: 'locked' }),

@@ -269,6 +269,8 @@
     min-height: 50px; font-size: 19px; font-weight: 600; border: 1px solid #51515e;
     background: #212532; color: var(--color-paper); border-radius: 8px;
   }
+  .b-seg.big > button:hover:not(:disabled) { border-color: var(--color-brass); background: #2c2f3d; color: #fff; }
+  .b-seg.big > button:active:not(:disabled) { background: #3a312b; color: #f5d399; }
   .b-seg.big > button[aria-pressed='true'] { border-color: var(--color-brass); background: #3a312b; color: #f5d399; box-shadow: none; }
 
   .b-tag {
@@ -389,7 +391,7 @@
   .b-medal > .skull > svg { width: 44%; height: 44%; }
   .b-medal.hidden-role > img { display: none; }
 
-  .b-coin { position: relative; display: inline-block; flex: none; }
+  .b-coin { position: relative; display: grid; place-items: center; flex: none; }
   .b-index {
     position: absolute; top: -6px; left: -6px; display: grid; place-items: center; width: 24px; height: 24px;
     line-height: 1; border-radius: 50%; background: #141721; border: 1px solid #b09872; font-size: 12px;
@@ -459,17 +461,20 @@
 
   /* ─── Circle ─── */
   .b-arena {
+    --lab: 52px; /* room under the bottom seat for its labels: the ring and its hub move up by half */
     position: relative; min-height: 0; height: 100%; container-type: size; overflow: hidden; isolation: isolate;
     background: radial-gradient(ellipse at 50% 50%, #1d202d, #10121b 52%, #0c0f17 85%);
   }
   .b-ring {
-    --coin: clamp(50px, min(9.6cqw, 11.6cqh), 92px); --seatW: calc(var(--coin) + 44px); --lab: 52px;
+    --coin: clamp(50px, min(9.6cqw, 11.6cqh), 92px); --seatW: calc(var(--coin) + 44px);
     --R: min(calc(50cqw - var(--seatW) / 2 - 6px), calc(50cqh - var(--coin) / 2 - var(--lab) / 2 - 14px));
     position: absolute; left: 50%; top: 50%; width: calc(var(--R) * 2); height: calc(var(--R) * 2);
     transform: translate(-50%, calc(-50% - var(--lab) / 2));
   }
-  .b-arena.crowd .b-ring { --coin: clamp(42px, min(7.4cqw, 9cqh), 70px); --seatW: calc(var(--coin) + 34px); --lab: 46px; }
-  .b-arena.mini .b-ring { --coin: clamp(30px, min(9cqw, 9cqh), 44px); --seatW: calc(var(--coin) + 26px); --lab: 18px; }
+  .b-arena.crowd { --lab: 46px; }
+  .b-arena.crowd .b-ring { --coin: clamp(42px, min(7.4cqw, 9cqh), 70px); --seatW: calc(var(--coin) + 34px); }
+  .b-arena.mini { --lab: 18px; }
+  .b-arena.mini .b-ring { --coin: clamp(30px, min(9cqw, 9cqh), 44px); --seatW: calc(var(--coin) + 26px); }
   .b-clockring {
     position: absolute; inset: 0; border-radius: 50%; border: 1.6px solid #b89a6a8c;
     box-shadow: 0 0 0 4px #0f111c45, 0 0 0 5px #b3976b46, inset 0 0 55px #070914aa; pointer-events: none;
@@ -512,6 +517,7 @@
   .b-seat.over .b-coin::after { border: 2px dashed #f3cb83; }
   .b-seat.dragging { opacity: .9; scale: 1.08; }
   .b-seat.nominator .b-coin::after { border: 2px dashed #c9a067; }
+  .b-seat.on-block .b-coin::after { border: 3px solid #e04a59; box-shadow: 0 0 26px 2px #bd2a3eaa; }
   .b-seat.nominee .b-coin::after { border: 2px solid #ef5960; box-shadow: 0 0 22px #ef596088; }
   .b-seat.awake .b-coin::after, .b-seat.turn .b-coin::after { border: 2px solid #f3cb83; animation: b-candle-ring 2.4s ease-in-out infinite; }
   .b-seat.turn > .name, .b-seat.awake > .name { color: #ffdc99; }
@@ -526,13 +532,29 @@
   .vtag-no { color: var(--color-secondary); }
   .vtag-now { color: #ffe1a4; font-weight: 700; }
   .vtag-nom { color: var(--color-minion); font-weight: 600; }
+  .vtag-block { color: #ff8f96; font-weight: 700; }
+  .b-blockmark {
+    position: absolute; right: -9px; bottom: -5px; display: grid; place-items: center; width: 28px; height: 28px;
+    border-radius: 50%; background: #a3192f; color: #ffe3e5; border: 2px solid #10121b; box-shadow: 0 0 12px #bd2a3e99; z-index: 3;
+  }
+  .b-blockrow {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px 8px 14px; border-radius: 10px;
+    border: 1px solid #9b4352; background: #3a182066; color: #ff8f96; font-size: 15px;
+  }
+  .b-blockrow b { color: var(--color-paper); }
 
   .b-hub {
-    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, calc(-50% - var(--lab) / 2));
     display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(76%, 440px); text-align: center;
   }
-  .b-hubbtn { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 16px 12px; border-radius: 14px; }
-  .b-hubbtn:hover { background: #ffffff08; }
+  /* Centre of the grimoire's clock face: the phase and the execution threshold (beffroi) */
+  .b-phasehub { gap: 6px; pointer-events: none; text-shadow: 0 1px 7px #000, 0 0 14px #000; }
+  .b-phasehub > .b-ornament > svg { width: clamp(24px, 4.6cqh, 36px); height: auto; }
+  .b-phasehub > h2 {
+    font-family: var(--font-display); font-weight: 600; line-height: 1.04; color: var(--color-paper);
+    font-size: clamp(40px, min(8.4cqh, 8.6cqw), 72px);
+  }
+  .b-phasehub > p { font-size: clamp(14px, 2.2cqh, 17px); font-weight: 600; color: #f3dec2; }
   .b-hub-bluffs { display: flex; gap: clamp(12px, 2.4cqw, 22px); justify-content: center; flex-wrap: wrap; }
   .b-hub-bluffs > span { display: flex; flex-direction: column; align-items: center; gap: 7px; max-width: 86px; }
   .b-hub-bluffs small { font-size: 13px; color: #d6d8e2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
@@ -543,6 +565,8 @@
   .b-corner { position: absolute; top: 12px; z-index: 2; }
   .b-corner.left { left: var(--edge); }
   .b-corner.right { right: var(--edge); }
+  .b-corner.bottom { top: auto; bottom: 12px; }
+  .b-bluffbtn .b-count { margin-left: 2px; font-size: 12.5px; font-weight: 600; color: #b5b0a4; }
   .b-stats { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; font-size: 14.5px; color: #d0d2df; }
   .b-stats svg { color: var(--color-brass); }
   .b-stats b { color: var(--color-paper); }

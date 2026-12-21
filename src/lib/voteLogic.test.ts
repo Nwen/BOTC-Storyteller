@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  executionThreshold, countYesVotes, resolveNomination,
+  executionThreshold, countYesVotes, onTheBlock, voteOutcome,
   eligibleVoters, canNominate,
 } from './voteLogic'
 import type { Player, Nomination } from '@/types'
@@ -69,23 +69,59 @@ describe('canNominate', () => {
   })
 })
 
-describe('resolveNomination', () => {
-  it('executes when votes meet threshold and no higher tie', () => {
-    const nom: Nomination = {
-      id: 'n1', nominatorId: 'p1', nomineeId: 'p2',
-      votes: { p1: 'yes', p3: 'yes' }, // 2 yes = threshold
-      isResolved: false, executed: false,
-    }
-    const { executed } = resolveNomination(nom, [nom], PLAYERS)
-    expect(executed).toBe(true)
+/** A closed vote with `yes` votes, against a threshold of 2 (the 3 living players of PLAYERS) */
+function closed(id: string, nomineeId: string, yes: number, extra: Partial<Nomination> = {}): Nomination {
+  return {
+    id, nominatorId: 'p1', nomineeId, votes: {}, isResolved: true, executed: false,
+    yesCount: yes, threshold: 2, ...extra,
+  }
+}
+
+describe('onTheBlock', () => {
+  it('puts a nominee who reached the threshold on the block', () => {
+    const block = onTheBlock([closed('n1', 'p2', 2)], PLAYERS)
+    expect(block.nomination?.id).toBe('n1')
+    expect(block.votes).toBe(2)
   })
-  it('does not execute when below threshold', () => {
-    const nom: Nomination = {
-      id: 'n1', nominatorId: 'p1', nomineeId: 'p2',
-      votes: { p1: 'yes' }, // 1 yes < 2 threshold
-      isResolved: false, executed: false,
-    }
-    const { executed } = resolveNomination(nom, [nom], PLAYERS)
-    expect(executed).toBe(false)
+  it('leaves nobody on the block below the threshold', () => {
+    const block = onTheBlock([closed('n1', 'p2', 1)], PLAYERS)
+    expect(block.nomination).toBeNull()
+    expect(block.votes).toBe(0)
   })
+  it('replaces the block with a nominee who gets more votes', () => {
+    const block = onTheBlock([closed('n1', 'p2', 2), closed('n2', 'p3', 3)], PLAYERS)
+    expect(block.nomination?.id).toBe('n2')
+  })
+  it('keeps the block when a later nominee gets fewer votes', () => {
+    const block = onTheBlock([closed('n1', 'p2', 3), closed('n2', 'p3', 2)], PLAYERS)
+    expect(block.nomination?.id).toBe('n1')
+  })
+  it('takes everyone off the block on a tie, and the next nominee must beat it', () => {
+    const tie = onTheBlock([closed('n1', 'p2', 3), closed('n2', 'p3', 3)], PLAYERS)
+    expect(tie.nomination).toBeNull()
+    expect(tie.tied.map((n) => n.id)).toEqual(['n1', 'n2'])
+    expect(voteOutcome(3, 2, tie)).toBe('tie')
+    expect(voteOutcome(4, 2, tie)).toBe('block')
+    const after = onTheBlock([closed('n1', 'p2', 3), closed('n2', 'p3', 3), closed('n3', 'p1', 4)], PLAYERS)
+    expect(after.nomination?.id).toBe('n3')
+  })
+  it('ignores open votes', () => {
+    const open = closed('n1', 'p2', 3, { isResolved: false })
+    expect(onTheBlock([open], PLAYERS).nomination).toBeNull()
+  })
+  it('uses the counts frozen when the vote closed', () => {
+    // Live, p1 and p3 vote yes (2), but only 1 was counted when it closed
+    const nom = closed('n1', 'p2', 1, { votes: { p1: 'yes', p3: 'yes' } })
+    expect(onTheBlock([nom], PLAYERS).nomination).toBeNull()
+  })
+})
+
+describe('voteOutcome', () => {
+  const none = onTheBlock([], PLAYERS)
+  const three = onTheBlock([closed('n1', 'p2', 3)], PLAYERS)
+  it('below the threshold', () => expect(voteOutcome(1, 2, none)).toBe('below'))
+  it('first to reach the threshold', () => expect(voteOutcome(2, 2, none)).toBe('block'))
+  it('fewer votes than the block', () => expect(voteOutcome(2, 2, three)).toBe('short'))
+  it('as many votes as the block', () => expect(voteOutcome(3, 2, three)).toBe('tie'))
+  it('more votes than the block', () => expect(voteOutcome(4, 2, three)).toBe('block'))
 })

@@ -5,7 +5,7 @@ import { persist } from 'zustand/middleware'
 interface SettingsState {
   /** When showing a player their character, also show its ability text under the name */
   showRoleAbility: boolean
-  /** After a presentation or the table view, show a neutral « For the Storyteller » screen */
+  /** After a presentation, show a neutral « For the Storyteller » screen */
   lockAfterReveal: boolean
   /** Ask for confirmation before the grimoire opens again */
   confirmUnlock: boolean

@@ -5,6 +5,7 @@ import { getTeamComposition } from '@/lib/teamComposition'
 import { hasFacade } from '@/lib/facadeRoles'
 import { scriptStorytellerRoleIds } from '@/lib/storytellerRoles'
 import { phaseLabel } from '@/lib/phaseLabel'
+import { countYesVotes, executionThreshold, onTheBlock, voteOutcome } from '@/lib/voteLogic'
 import { useNightStore } from './nightStore'
 import type {
   GameState, GamePhase, Player, Nomination, VoteChoice, LogEntry, LogEntryKind,
@@ -51,7 +52,10 @@ interface GameActions {
   // Nominations
   addNomination: (nominatorId: string, nomineeId: string) => void
   recordVote: (nominationId: string, playerId: string, choice: VoteChoice) => void
-  resolveNomination: (nominationId: string, executed: boolean) => void
+  /** End a vote: freeze its yes votes and threshold, log what it did to the block */
+  closeVote: (nominationId: string) => void
+  /** Execute this nominee (the one on the block) */
+  executeNominee: (nominationId: string) => void
   clearNominations: () => void
 
   // Log
@@ -251,22 +255,45 @@ export const useGameStore = create<GameState & GameActions>()(
           ),
         })),
 
-      resolveNomination: (nominationId, executed) => {
+      closeVote: (nominationId) => {
         const { nominations, players } = get()
         const nom = nominations.find((n) => n.id === nominationId)
-        if (!nom) return
-        const nominee = players.find((p) => p.id === nom.nomineeId)
+        if (!nom || nom.isResolved) return
+        const yes = countYesVotes(nom, players)
+        const threshold = executionThreshold(players)
+        const outcome = voteOutcome(yes, threshold, onTheBlock(nominations, players))
+        // A dead player who raised their hand has used their ghost vote (counted above, before it goes)
+        const ghosts = players.filter((p) => !p.isAlive && p.ghostVoteAvailable && nom.votes[p.id] === 'yes')
+        const spent = new Set(ghosts.map((p) => p.id))
         set((s) => ({
           nominations: s.nominations.map((n) =>
-            n.id === nominationId ? { ...n, isResolved: true, executed } : n,
+            n.id === nominationId ? { ...n, isResolved: true, yesCount: yes, threshold } : n,
           ),
+          players: s.players.map((p) => (spent.has(p.id) ? { ...p, ghostVoteAvailable: false } : p)),
         }))
-        if (executed && nominee) {
-          get().killPlayer(nom.nomineeId)
-          get().addLogEntry('execution', `${nominee.name} was executed`)
-        } else if (nominee) {
-          get().addLogEntry('vote_result', `${nominee.name} was not executed`)
+        const nominee = players.find((p) => p.id === nom.nomineeId)?.name ?? '?'
+        const what = {
+          below: `not enough (${threshold} needed)`,
+          short: 'fewer than the player on the block',
+          tie: 'tie: nobody is on the block',
+          block: `${nominee} is on the block`,
+        }[outcome]
+        get().addLogEntry('vote_result', `${nominee}: ${yes} vote${yes === 1 ? '' : 's'}, ${what}`)
+        if (ghosts.length) {
+          get().addLogEntry('vote_result', `Ghost vote used: ${ghosts.map((p) => p.name).join(', ')}`)
         }
+      },
+
+      executeNominee: (nominationId) => {
+        const { nominations, players } = get()
+        const nom = nominations.find((n) => n.id === nominationId)
+        const nominee = nom && players.find((p) => p.id === nom.nomineeId)
+        if (!nom || !nominee || nominations.some((n) => n.executed)) return
+        set((s) => ({
+          nominations: s.nominations.map((n) => (n.id === nominationId ? { ...n, executed: true } : n)),
+        }))
+        get().killPlayer(nominee.id)
+        get().addLogEntry('execution', `${nominee.name} was executed`)
       },
 
       clearNominations: () => set({ nominations: [] }),

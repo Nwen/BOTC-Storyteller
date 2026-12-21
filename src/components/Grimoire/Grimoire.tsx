@@ -10,7 +10,8 @@ export function Grimoire() {
   const players = useGameStore((s) => s.players)
   const selectedId = useUiStore((s) => s.selectedPlayerId)
   const selectPlayer = useUiStore((s) => s.selectPlayer)
-  const selected = players.find((p) => p.id === selectedId) ?? null
+  const rolesHidden = useUiStore((s) => s.rolesHidden)
+  const selected = rolesHidden ? null : (players.find((p) => p.id === selectedId) ?? null)
 
   return (
     <div className="b-split h-full flex flex-col overflow-hidden">
@@ -40,6 +41,7 @@ export function Grimoire() {
 /** Under the clock face when no seat is open: add players, deal characters */
 function GrimoireDock() {
   const { players, phase, script, addPlayer, randomizeRoles } = useGameStore()
+  const rolesHidden = useUiStore((s) => s.rolesHidden)
   const [newName, setNewName] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -73,7 +75,9 @@ function GrimoireDock() {
       {players.length > 0 && (
         <p className="b-sub text-[14px] flex items-center gap-2">
           <Hand size={16} className="text-yellow-400 shrink-0" />
-          Tap a seat to open its sheet. Press and hold a seat, then drop it on another one to swap them.
+          {rolesHidden
+            ? 'Roles are hidden: names only. Tap « Show » at the top to see them again.'
+            : 'Tap a seat to open its sheet. Press and hold a seat, then drop it on another one to swap them.'}
         </p>
       )}
     </section>

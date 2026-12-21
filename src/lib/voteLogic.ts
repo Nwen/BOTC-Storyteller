@@ -20,32 +20,49 @@ export function countYesVotes(nomination: Nomination, players: Player[]): number
   return count
 }
 
-/** Determine if a nomination results in execution given current results */
-export function resolveNomination(
-  nomination: Nomination,
-  allNominations: Nomination[],
-  players: Player[],
-): { executed: boolean; reason: string } {
-  const threshold = executionThreshold(players)
-  const yesVotes = countYesVotes(nomination, players)
+/** Yes votes of a nomination: as counted when its vote closed, the live count while it is open */
+export function votesFor(nomination: Nomination, players: Player[]): number {
+  return nomination.yesCount ?? countYesVotes(nomination, players)
+}
 
-  if (yesVotes < threshold) {
-    return { executed: false, reason: `${yesVotes} votes — below threshold of ${threshold}` }
-  }
+/** Today's « on the block »: who dies at the end of the day if nothing changes */
+export interface Block {
+  /** The nominee about to be executed, or null (nobody reached the threshold, or a tie for the most) */
+  nomination: Nomination | null
+  /** Most votes among the closed votes that reached their threshold (0 if none did) */
+  votes: number
+  /** Nominations tied for the most votes: nobody is on the block */
+  tied: Nomination[]
+}
 
-  // Check if any other resolved nomination has >= this vote count (tie = no execution)
-  const otherMax = Math.max(
-    0,
-    ...allNominations
-      .filter((n) => n.id !== nomination.id && n.isResolved)
-      .map((n) => countYesVotes(n, players)),
+/**
+ * Among today's closed votes that reached their threshold, the one with the most votes is on the
+ * block. A tie for the most takes everyone off it; a later nominee then needs more than that count.
+ */
+export function onTheBlock(nominations: Nomination[], players: Player[]): Block {
+  const qualifying = nominations.filter(
+    (n) => n.isResolved && votesFor(n, players) >= (n.threshold ?? executionThreshold(players)),
   )
-
-  if (yesVotes <= otherMax) {
-    return { executed: false, reason: `${yesVotes} votes — tied with or beaten by another nominee` }
+  const votes = Math.max(0, ...qualifying.map((n) => votesFor(n, players)))
+  const leaders = qualifying.filter((n) => votesFor(n, players) === votes)
+  return {
+    nomination: leaders.length === 1 ? leaders[0]! : null,
+    votes,
+    tied: leaders.length > 1 ? leaders : [],
   }
+}
 
-  return { executed: true, reason: `${yesVotes} votes — meets threshold of ${threshold}` }
+export type VoteOutcome = 'below' | 'short' | 'tie' | 'block'
+
+/**
+ * What a vote with `yes` votes does to the block: not enough votes (below the threshold, or fewer
+ * than the block), a tie that takes everyone off the block, or this nominee goes on it.
+ */
+export function voteOutcome(yes: number, threshold: number, block: Block): VoteOutcome {
+  if (yes < threshold) return 'below'
+  if (yes < block.votes) return 'short'
+  if (yes === block.votes) return 'tie'
+  return 'block'
 }
 
 /** Players who can vote (alive, or dead with ghost vote) in seating order */

@@ -1,5 +1,5 @@
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from 'react'
-import { Star, Vote } from 'lucide-react'
+import { Axe, Star, Vote } from 'lucide-react'
 import { useRoleById } from '@/hooks/useRolePool'
 import { useLibraryStore } from '@/store/libraryStore'
 import { resolveRoleText } from '@/lib/roleResolution'
@@ -28,6 +28,11 @@ export function isTurned(role: RoleBase | null, alignment: Player['alignment']):
 export function seatPosition(i: number, n: number): CSSProperties {
   const angle = -Math.PI / 2 + (2 * Math.PI * i) / n
   return { left: `${50 + 50 * Math.cos(angle)}%`, top: `${50 + 50 * Math.sin(angle)}%` }
+}
+
+/** Axe on the seat of the player on the block */
+export function BlockMark() {
+  return <span className="b-blockmark" title="On the block"><Axe size={15} /></span>
 }
 
 /** The clock face the seats sit on */
