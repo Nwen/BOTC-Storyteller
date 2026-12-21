@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  executionThreshold, countYesVotes, onTheBlock, voteOutcome,
+  executionThreshold, countYesVotes, onTheBlock, voteOutcome, awaitingExecution,
   eligibleVoters, canNominate, canCallExile, exileThreshold, thresholdFor, votersFor,
 } from './voteLogic'
 import type { Player, Nomination } from '@/types'
@@ -113,6 +113,23 @@ describe('onTheBlock', () => {
     // Live, p1 and p3 vote yes (2), but only 1 was counted when it closed
     const nom = closed('n1', 'p2', 1, { votes: { p1: 'yes', p3: 'yes' } })
     expect(onTheBlock([nom], PLAYERS).nomination).toBeNull()
+  })
+})
+
+describe('awaitingExecution', () => {
+  it('is the player on the block while nobody has been executed', () => {
+    expect(awaitingExecution([closed('n1', 'p2', 2)], PLAYERS)?.name).toBe('Bob')
+  })
+  it('is nobody when the block is empty or tied', () => {
+    expect(awaitingExecution([], PLAYERS)).toBeUndefined()
+    expect(awaitingExecution([closed('n1', 'p2', 1)], PLAYERS)).toBeUndefined()
+    expect(awaitingExecution([closed('n1', 'p2', 2), closed('n2', 'p3', 2)], PLAYERS)).toBeUndefined()
+  })
+  it('is nobody once today\'s execution has happened', () => {
+    expect(awaitingExecution([{ ...closed('n1', 'p2', 2), executed: true }], PLAYERS)).toBeUndefined()
+    // An execution without a vote is today's execution too
+    const direct: Nomination = { ...closed('n2', 'p3', 0), kind: 'direct', nominatorId: '', executed: true }
+    expect(awaitingExecution([closed('n1', 'p2', 2), direct], PLAYERS)).toBeUndefined()
   })
 })
 

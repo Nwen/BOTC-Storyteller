@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
-  ArrowRight, Eye, Heart, NotebookText, Pencil, Plus, Skull, Star, Trash2, VenetianMask, Vote, X,
+  ArrowRight, Eye, Heart, Info, NotebookText, Pencil, Plus, Skull, Star, Trash2, VenetianMask, Vote, X,
 } from 'lucide-react'
 import { useGameStore } from '@/store/gameStore'
 import { useLibraryStore } from '@/store/libraryStore'
@@ -8,6 +8,7 @@ import { useInfoStore } from '@/store/infoStore'
 import { useUiStore } from '@/store/uiStore'
 import { useRoleById, useRolePool } from '@/hooks/useRolePool'
 import { resolveRoleText } from '@/lib/roleResolution'
+import { naturalAlignment } from '@/lib/alignment'
 import { actedFacadeId, facadeRule, hasFacade, shownRoleId } from '@/lib/facadeRoles'
 import { getTemplateForCharacter, expandTemplate, compositionToLogText } from '@/lib/infoResolution'
 import { CharacterIcon } from '@/components/ui/CharacterIcon'
@@ -31,8 +32,9 @@ export function PlayerDetail({ player, onClose }: Readonly<Props>) {
     renamePlayer, removePlayer, setPlayerRole, setPlayerAlignment,
     killPlayer, revivePlayer, spendGhostVote, restoreGhostVote,
     addReminderToken, removeReminderToken, setPlayerFacadeRole,
-    addLogEntry, players, bluffs,
+    addLogEntry, players, bluffs, phase,
   } = useGameStore()
+  const gameStarted = phase !== 'setup'
 
   const { editOverrides, locales, activeLocale, customTemplates } = useLibraryStore()
   const openComposer = useInfoStore((s) => s.openComposer)
@@ -80,6 +82,18 @@ export function PlayerDetail({ player, onClose }: Readonly<Props>) {
   /** Tap the lit side again to go back to « unknown » (follows the character's team) */
   const toggleAlignment = (side: Exclude<Alignment, 'unknown'>) =>
     setPlayerAlignment(player.id, player.alignment === side ? 'unknown' : side)
+
+  /**
+   * In a running game a new character leaves the alignment as it was. When the new character is
+   * from the other side, say so: some abilities change both, and only the Storyteller knows.
+   */
+  const [keptSide, setKeptSide] = useState<'good' | 'evil' | null>(null)
+  const changeRole = (roleId: string | null) => {
+    const before = player.alignment === 'unknown' ? naturalAlignment(role?.team) : player.alignment
+    const after = naturalAlignment(rolePool.find((r) => r.id === roleId)?.team)
+    setPlayerRole(player.id, roleId)
+    setKeptSide(gameStarted && roleId !== player.roleId && before && after && before !== after ? before : null)
+  }
 
   /** Show "YOU ARE <character>" to the player straight away, without the composer */
   const showYouAre = () => {
@@ -228,6 +242,16 @@ export function PlayerDetail({ player, onClose }: Readonly<Props>) {
         )}
       </div>
 
+      {keptSide && player.alignment === keptSide && (
+        <p className="b-nightnote" role="status">
+          <Info size={17} />
+          <span>
+            Still <b>{keptSide}</b>: a new character does not change the alignment.
+            If the ability says it does, set it with the buttons above.
+          </span>
+        </p>
+      )}
+
       {/* Façade: what a Drunk or a Marionette believes they are */}
       {hasFacade(player.roleId) && (
         <div className="flex items-center gap-3 flex-wrap">
@@ -285,7 +309,7 @@ export function PlayerDetail({ player, onClose }: Readonly<Props>) {
       <CharacterPicker
         open={showPicker}
         onClose={() => setShowPicker(false)}
-        onSelect={(id) => setPlayerRole(player.id, id || null)}
+        onSelect={(id) => changeRole(id || null)}
         currentRoleId={player.roleId}
       />
       <CharacterPicker

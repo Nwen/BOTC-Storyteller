@@ -12,6 +12,19 @@ export function currentId(id: string): string {
   return RENAMED_IDS[id] ?? id
 }
 
+/**
+ * The id a script file means. Script tools have written ids in more than one way over the
+ * years (`fortune_teller`, `pit-hag`, `Fortune Teller`): one that only differs from an
+ * official id by its case or its separators is that character. Any other id is left as it is
+ * (homebrew characters, `_meta`, the steps of a night order).
+ */
+export function fileId(id: string): string {
+  const exact = currentId(id)
+  if (ROLE_MAP.has(exact)) return exact
+  const bare = currentId(id.toLowerCase().replace(/[^a-z0-9]/g, ''))
+  return ROLE_MAP.has(bare) ? bare : exact
+}
+
 /** Jinxes of a script entry: the official schema's [{ id, reason }], or a { id: reason } record */
 function readJinxes(raw: unknown): Record<string, string> {
   const out: Record<string, string> = {}
@@ -19,11 +32,11 @@ function readJinxes(raw: unknown): Record<string, string> {
     for (const item of raw) {
       if (typeof item !== 'object' || item === null) continue
       const { id, reason } = item as Record<string, unknown>
-      if (typeof id === 'string' && typeof reason === 'string') out[currentId(id)] = reason
+      if (typeof id === 'string' && typeof reason === 'string') out[fileId(id)] = reason
     }
   } else if (typeof raw === 'object' && raw !== null) {
     for (const [id, reason] of Object.entries(raw)) {
-      if (typeof reason === 'string') out[currentId(id)] = reason
+      if (typeof reason === 'string') out[fileId(id)] = reason
     }
   }
   return out
@@ -40,14 +53,14 @@ function resolveEntry(
   warnings: string[],
 ): RoleBase | null {
   if (typeof entry === 'string') {
-    const found = ROLE_MAP.get(currentId(entry))
+    const found = ROLE_MAP.get(fileId(entry))
     if (!found) { warnings.push(`Unknown character id: "${entry}"`) }
     return found ?? null
   }
   if (typeof entry !== 'object' || entry === null) return null
 
   const obj = entry as Record<string, unknown>
-  const id = currentId(String(obj['id'] ?? ''))
+  const id = fileId(String(obj['id'] ?? ''))
 
   // _meta entry handled separately
   if (id === '_meta') return null
@@ -110,8 +123,9 @@ export function importScriptJson(raw: unknown): ImportResult {
         name: m.name,
         author: m.author,
         logo: m.logo,
-        firstNight: m.firstNight,
-        otherNight: m.otherNight,
+        // The night order names characters by id, written like the rest of the file
+        firstNight: m.firstNight?.map(fileId),
+        otherNight: m.otherNight?.map(fileId),
       }
       continue
     }

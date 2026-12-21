@@ -9,14 +9,19 @@ networking, no server.
 - **Grimoire** — seat players, drag-and-drop to reorder, assign roles
   (manually or randomized per the correct team composition), track life/death,
   ghost votes, and reminder tokens. A hide/show toggle blanks roles for
-  screen-sharing.
+  screen-sharing. Once the game runs, a player who gets another character
+  keeps their alignment (a good player made the Demon is a good Demon) until
+  you change it. A strip under the header says when the game may be over (no
+  Demon alive, two players left) or about to be decided (Scarlet Woman, Mayor).
 - **Script** — import a custom script JSON or pick a bundled base script
-  (Trouble Brewing, Sects & Violets, Bad Moon Rising). The jinxes between the
+  (Trouble Brewing, Sects & Violets, Bad Moon Rising). Character ids are read
+  whatever their case and separators (`fortune_teller`, `pit-hag`). The jinxes between the
   script's characters are listed under them, and in **Tools → Setup**, with
   the pairs that are both in play first.
 - **Night** — step-by-step first-night / other-night order built from the
   script and current players, with per-role reminder text and quick-access
-  info sheets for roles that need one.
+  info sheets for roles that need one. The place in the night is kept step by
+  step: a character that changes during the night does not move it.
 - **Day** — nominations, vote tracking (with ghost votes), and execution
   threshold/resolution.
 - **Library** — create custom homebrew roles, edit official role text,

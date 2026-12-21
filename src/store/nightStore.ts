@@ -13,24 +13,32 @@ interface NightState {
   forDay: number | null
   nightType: NightType
   includeAll: boolean
+  /** The step the night stands on, by id: see lib/nightProgress.ts */
+  currentStepId: string | null
+  /** Where that step was in the list: used until its id is known, and once it has left the list */
   currentStep: number
-  checked: ReadonlySet<number>
+  /** Ids of the steps done */
+  checked: ReadonlySet<string>
 
   setNightType: (type: NightType) => void
   setIncludeAll: (includeAll: boolean) => void
-  setCurrentStep: (step: Updater<number>) => void
-  setChecked: (checked: Updater<ReadonlySet<number>>) => void
+  setCurrentStep: (stepId: string | null, position: number) => void
+  setChecked: (checked: Updater<ReadonlySet<string>>) => void
+  /** Back to the first step, nothing done */
+  restart: () => void
   /** Start a fresh night for this day */
   resetForDay: (day: number) => void
 }
 
 /** What is saved: a Set does not survive JSON, so checked steps are stored as an array */
-type PersistedNight = Pick<NightState, 'forDay' | 'nightType' | 'includeAll' | 'currentStep'> & {
-  checked: number[]
+type PersistedNight = Pick<NightState, 'forDay' | 'nightType' | 'includeAll' | 'currentStepId' | 'currentStep'> & {
+  checked: string[]
 }
 
 const apply = <T,>(u: Updater<T>, prev: T): T =>
   typeof u === 'function' ? (u as (p: T) => T)(prev) : u
+
+const FIRST_STEP = { currentStepId: null, currentStep: 0 } as const
 
 export const useNightStore = create<NightState>()(
   persist(
@@ -38,23 +46,27 @@ export const useNightStore = create<NightState>()(
       forDay: null,
       nightType: 'first',
       includeAll: false,
+      currentStepId: null,
       currentStep: 0,
       checked: new Set(),
 
       setNightType: (nightType) => set({ nightType }),
       setIncludeAll: (includeAll) => set({ includeAll }),
-      setCurrentStep: (u) => set((s) => ({ currentStep: apply(u, s.currentStep) })),
+      setCurrentStep: (currentStepId, currentStep) => set({ currentStepId, currentStep }),
       setChecked: (u) => set((s) => ({ checked: apply(u, s.checked) })),
+      restart: () => set({ ...FIRST_STEP, checked: new Set() }),
       resetForDay: (day) =>
-        set({ forDay: day, nightType: day === 0 ? 'first' : 'other', currentStep: 0, checked: new Set() }),
+        set({ forDay: day, nightType: day === 0 ? 'first' : 'other', ...FIRST_STEP, checked: new Set() }),
     }),
     {
       name: 'botc-night',
-      partialize: ({ forDay, nightType, includeAll, currentStep, checked }): PersistedNight =>
-        ({ forDay, nightType, includeAll, currentStep, checked: [...checked] }),
+      partialize: ({ forDay, nightType, includeAll, currentStepId, currentStep, checked }): PersistedNight =>
+        ({ forDay, nightType, includeAll, currentStepId, currentStep, checked: [...checked] }),
       merge: (persisted, current) => {
-        const saved = (persisted ?? {}) as Partial<PersistedNight>
-        return { ...current, ...saved, checked: new Set(saved.checked ?? []) }
+        const saved = (persisted ?? {}) as Partial<Omit<PersistedNight, 'checked'>> & { checked?: unknown[] }
+        // A night saved when steps were ticked by position keeps its place; its ticks cannot be told apart
+        const checked = (saved.checked ?? []).filter((id): id is string => typeof id === 'string')
+        return { ...current, ...saved, checked: new Set(checked) }
       },
     },
   ),

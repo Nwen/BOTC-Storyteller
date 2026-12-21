@@ -85,3 +85,49 @@ describe('BASE_SCRIPTS', () => {
     })
   })
 })
+
+describe('ids as script files write them', () => {
+  const idsOf = (raw: unknown[]) => importScriptJson(raw).script.roles.map((r) => r.id)
+
+  it('reads an official id whatever its case and separators', () => {
+    const { script, warnings } = importScriptJson([
+      'fortune_teller', { id: 'pit-hag' }, 'Scarlet Woman', 'scarlet_woman_', 'imp', "lil'monsta",
+    ])
+    expect(warnings).toEqual([])
+    expect(script.roles.map((r) => r.id)).toEqual(['fortuneteller', 'pithag', 'scarletwoman', 'scarletwoman', 'imp', 'lilmonsta'])
+    // The database's own character, not a homebrew copy
+    expect(script.roles[0]).toBe(ROLE_MAP.get('fortuneteller'))
+  })
+
+  it('still reads an id that was renamed', () => {
+    expect(idsOf(['mephit', 'Mephit'])).toEqual(['mezepheles', 'mezepheles'])
+  })
+
+  it('keeps warning about an id that matches nothing', () => {
+    const { script, warnings } = importScriptJson(['fortune_teler'])
+    expect(script.roles).toEqual([])
+    expect(warnings).toEqual(['Unknown character id: "fortune_teler"'])
+  })
+
+  it('leaves a homebrew id as it is written', () => {
+    const [role] = importScriptJson([{ id: 'bell_ringer-two', name: 'Bell Ringer', team: 'townsfolk', ability: 'Homebrew.' }]).script.roles
+    expect(role).toMatchObject({ id: 'bell_ringer-two', custom: true })
+  })
+
+  it('reads a rewritten official character under its official id', () => {
+    const [role] = importScriptJson([{ id: 'fortune_teller', name: 'Seer', ability: 'Rewritten.' }]).script.roles
+    expect(role).toMatchObject({ id: 'fortuneteller', name: 'Seer', team: 'townsfolk', custom: false })
+  })
+
+  it('reads the night order and the jinxes the same way', () => {
+    const { script } = importScriptJson([
+      { id: '_meta', name: 'Old file', firstNight: ['dusk', 'minioninfo', 'fortune_teller', 'dawn'], otherNight: ['dusk', 'pit-hag', 'dawn'] },
+      'fortune_teller',
+      { id: 'bell_ringer', name: 'Bell Ringer', team: 'townsfolk', ability: 'Homebrew.', jinxes: [{ id: 'pit-hag', reason: 'Not together.' }] },
+    ])
+    expect(script.meta.name).toBe('Old file')
+    expect(script.metaFirstNight).toEqual(['dusk', 'minioninfo', 'fortuneteller', 'dawn'])
+    expect(script.metaOtherNight).toEqual(['dusk', 'pithag', 'dawn'])
+    expect(script.roles[1]?.jinxes).toEqual({ pithag: 'Not together.' })
+  })
+})
