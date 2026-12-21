@@ -69,6 +69,13 @@ export function onTheBlock(nominations: Nomination[], players: Player[]): Block 
   }
 }
 
+/** Who is on the block while nobody has been executed today: ending the day now lets them go */
+export function awaitingExecution(nominations: Nomination[], players: Player[]): Player | undefined {
+  if (nominations.some((n) => n.executed)) return undefined
+  const nomineeId = onTheBlock(nominations, players).nomination?.nomineeId
+  return players.find((p) => p.id === nomineeId)
+}
+
 export type VoteOutcome = 'below' | 'short' | 'tie' | 'block'
 
 /**

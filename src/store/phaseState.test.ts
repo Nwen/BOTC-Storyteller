@@ -64,17 +64,39 @@ describe('saved game', () => {
   it('keeps the night runner progress, checked steps included', async () => {
     const night = useNightStore.getState()
     night.resetForDay(1)
-    night.setCurrentStep(4)
-    night.setChecked(new Set([0, 1, 2, 3]))
-    expect(saved('botc-night')).toEqual({ forDay: 1, nightType: 'other', includeAll: false, currentStep: 4, checked: [0, 1, 2, 3] })
+    night.setCurrentStep('imp', 4)
+    night.setChecked(new Set(['dusk', 'poisoner', 'monk', 'scarletwoman']))
+    expect(saved('botc-night')).toEqual({
+      forDay: 1, nightType: 'other', includeAll: false,
+      currentStepId: 'imp', currentStep: 4, checked: ['dusk', 'poisoner', 'monk', 'scarletwoman'],
+    })
 
     // What a reload does: the saved copy replaces the in-memory one
     const copy = localStorage.getItem('botc-night')!
     night.resetForDay(0)
     localStorage.setItem('botc-night', copy)
     await useNightStore.persist.rehydrate()
-    expect(useNightStore.getState()).toMatchObject({ forDay: 1, nightType: 'other', currentStep: 4 })
-    expect(useNightStore.getState().checked).toEqual(new Set([0, 1, 2, 3]))
+    expect(useNightStore.getState()).toMatchObject({ forDay: 1, nightType: 'other', currentStepId: 'imp', currentStep: 4 })
+    expect(useNightStore.getState().checked).toEqual(new Set(['dusk', 'poisoner', 'monk', 'scarletwoman']))
+  })
+
+  it('reads a night saved by position: the place is kept, the ticks are not', async () => {
+    localStorage.setItem('botc-night', JSON.stringify({
+      state: { forDay: 2, nightType: 'other', includeAll: false, currentStep: 3, checked: [0, 1, 2] },
+      version: 0,
+    }))
+    await useNightStore.persist.rehydrate()
+    expect(useNightStore.getState()).toMatchObject({ forDay: 2, currentStepId: null, currentStep: 3 })
+    expect(useNightStore.getState().checked).toEqual(new Set())
+  })
+
+  it('starts the night over', () => {
+    const night = useNightStore.getState()
+    night.setCurrentStep('imp', 4)
+    night.setChecked(new Set(['dusk']))
+    night.restart()
+    expect(useNightStore.getState()).toMatchObject({ currentStepId: null, currentStep: 0 })
+    expect(useNightStore.getState().checked.size).toBe(0)
   })
 })
 

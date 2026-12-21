@@ -1,4 +1,4 @@
-import { useMemo, useEffect, useRef } from 'react'
+import { useMemo, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, Check, Eye, MoonStar, NotebookText, RotateCcw, Skull, Sun, Sunrise, Sunset, UserRound, Users, Flame,
   VenetianMask,
@@ -9,11 +9,14 @@ import { useInfoStore } from '@/store/infoStore'
 import { useUiStore } from '@/store/uiStore'
 import { useNightStore } from '@/store/nightStore'
 import { buildNightOrder } from '@/lib/nightOrder'
+import { resumeIndex } from '@/lib/nightProgress'
+import { awaitingExecution } from '@/lib/voteLogic'
 import { resolveRoleText } from '@/lib/roleResolution'
 import { phaseLabel } from '@/lib/phaseLabel'
 import { getTemplateForCharacter, getTemplateById, expandTemplateForGame } from '@/lib/infoResolution'
 import { useRolePool, useDemonPlayerId, useMinionPlayerIds } from '@/hooks/useRolePool'
 import { Medal } from '@/components/ui/Medal'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ClockRing, Seat } from '@/components/Grimoire/Seat'
 import type { NightActor, NightStep, RoleBase } from '@/types'
 
@@ -76,7 +79,7 @@ function NameList({ actors }: Readonly<{ actors: NightActor[] }>) {
 }
 
 export function NightRunner() {
-  const { script, players, day, bluffs, storytellerRoles, startNight, startDawn, startDay } = useGameStore()
+  const { script, players, day, phase, nominations, bluffs, storytellerRoles, startNight, startDawn, startDay } = useGameStore()
   const { editOverrides, locales, activeLocale, customTemplates } = useLibraryStore()
   const openComposer = useInfoStore((s) => s.openComposer)
   const goToPlayerInfo = useUiStore((s) => s.goToPlayerInfo)
@@ -86,8 +89,8 @@ export function NightRunner() {
   const minionPlayerIds = useMinionPlayerIds()
 
   const {
-    forDay, nightType, includeAll, currentStep, checked,
-    setIncludeAll, setCurrentStep, setChecked, resetForDay,
+    forDay, nightType, includeAll, currentStepId, currentStep: savedPosition, checked,
+    setIncludeAll, setCurrentStep, setChecked, restart, resetForDay,
   } = useNightStore()
 
   // Progress survives leaving the view; only a new day starts a fresh night
@@ -114,7 +117,16 @@ export function NightRunner() {
   )
 
   const total = steps.length
+  // By step id: a character that changes in the middle of the night moves the steps around
+  const currentStep = resumeIndex(steps, currentStepId, savedPosition)
   const step = steps[currentStep]
+
+  // Keep what is saved in line with the list: the id of the step once known, and where it stands now.
+  // Not for a night about to be started afresh: this would write yesterday's place over the new one.
+  useEffect(() => {
+    if (forDay !== day || !step) return
+    if (step.id !== currentStepId || currentStep !== savedPosition) setCurrentStep(step.id, currentStep)
+  }, [forDay, day, step, currentStep, currentStepId, savedPosition, setCurrentStep])
   const role = step?.type === 'role' ? resolvedPool.find((r) => r.id === step.id) : undefined
 
   // Keep the current step in view in the strip
@@ -123,16 +135,11 @@ export function NightRunner() {
     stripRef.current?.querySelector('.now')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
   }, [currentStep, nightType])
 
-  const toggle = (i: number) =>
-    setChecked((prev) => {
-      const next = new Set(prev)
-      if (next.has(i)) next.delete(i); else next.add(i)
-      return next
-    })
+  /** Someone is on the block and the day is about to end without an execution */
+  const leftOnBlock = phase === 'day' ? awaitingExecution(nominations, players) : undefined
+  const [confirmNight, setConfirmNight] = useState(false)
 
-  const reset = () => { setCurrentStep(0); setChecked(new Set()) }
-
-  /** Toggle the full script without losing progress: steps are carried over by id */
+  /** Toggle the full script without losing the place: the steps done are kept by id */
   const toggleFullScript = (on: boolean) => {
     if (!script) return
     const next = buildNightOrder(nightType, script, players, resolvedPool, on, storytellerRoles)
@@ -144,8 +151,7 @@ export function NightRunner() {
       if (j >= 0) { current = j; break }
     }
     setIncludeAll(on)
-    setCurrentStep(current)
-    setChecked(new Set([...checked].map((i) => indexOf(steps[i]?.id ?? '')).filter((j) => j >= 0)))
+    setCurrentStep(next[current]?.id ?? null, current)
   }
 
   // The Marionette believes it is good: it sleeps through Minion info, and the other Minions do not learn it
@@ -173,8 +179,8 @@ export function NightRunner() {
 
   const onNext = () => {
     if (!step) return
-    toggle(currentStep)
-    const nextId = steps[currentStep + 1]?.id
+    setChecked((prev) => new Set(prev).add(step.id))
+    const nextStep = steps[currentStep + 1]
     if (step.id === 'dusk') {
       // Enters the night phase; the day counter goes up when coming from a
       // previous day (not on the very first night), which calls for the
@@ -185,18 +191,24 @@ export function NightRunner() {
       const newDay = useGameStore.getState().day
       if (newDay !== day) {
         resetForDay(newDay)
-        setChecked(new Set([0]))
-        setCurrentStep(1)
+        setChecked(new Set(['dusk']))
+        setCurrentStep(null, 1)
         return
       }
-    } else if (nextId === 'dawn') {
+    } else if (nextStep?.id === 'dawn') {
       startDawn()
     } else if (step.id === 'dawn') {
       // Through the phase cycle, not a bare phase change: the new day starts without yesterday's nominations
       startDay()
     }
-    if (currentStep === total - 1) reset()
-    else setCurrentStep((i) => i + 1)
+    if (nextStep) setCurrentStep(nextStep.id, currentStep + 1)
+    else restart()
+  }
+
+  /** « Night falls » with someone left on the block asks first */
+  const onNextAsked = () => {
+    if (step?.id === 'dusk' && leftOnBlock) setConfirmNight(true)
+    else onNext()
   }
 
   if (!script) {
@@ -238,15 +250,15 @@ export function NightRunner() {
           return (
             <button
               key={s.id + String(i)}
-              onClick={() => setCurrentStep(i)}
-              className={`${i === currentStep ? 'now' : ''} ${checked.has(i) ? 'checked' : ''} ${isAsleep(s) ? 'asleep' : ''}`}
+              onClick={() => setCurrentStep(s.id, i)}
+              className={`${i === currentStep ? 'now' : ''} ${checked.has(s.id) ? 'checked' : ''} ${isAsleep(s) ? 'asleep' : ''}`}
               aria-current={i === currentStep ? 'step' : undefined}
             >
               <StepCoin step={s} role={r} size={30} />
               <b>{s.label}</b>
               <small>{s.actors?.length ? <ActorNames actors={s.actors} /> : s.type === 'special' ? 'Storyteller' : 'Not in play'}</small>
               {isAsleep(s) && <span className="shroud" title="Dead"><Skull size={13} /></span>}
-              {checked.has(i) && <span className="tick"><Check size={12} strokeWidth={3} /></span>}
+              {checked.has(s.id) && <span className="tick"><Check size={12} strokeWidth={3} /></span>}
             </button>
           )
         })}
@@ -378,17 +390,26 @@ export function NightRunner() {
             <span className="b-lever !ml-0 scale-90 origin-left"><span /></span>
             Every script character
           </button>
-          <button className="b-link self-start" onClick={reset}><RotateCcw size={16} />Start the night over</button>
+          <button className="b-link self-start" onClick={restart}><RotateCcw size={16} />Start the night over</button>
         </div>
       </div>
 
       {/* Back / next */}
       <nav className="b-navbar" aria-label="Night steps">
-        <button className="b-btn ghost" onClick={() => setCurrentStep((i) => Math.max(0, i - 1))} disabled={currentStep === 0}>
+        <button className="b-btn ghost" onClick={() => setCurrentStep(steps[currentStep - 1]?.id ?? null, currentStep - 1)} disabled={currentStep === 0}>
           <ArrowLeft size={19} />Back
         </button>
-        {step && <NextStepButton step={step} nextStepId={steps[currentStep + 1]?.id} onNext={onNext} />}
+        {step && <NextStepButton step={step} nextStepId={steps[currentStep + 1]?.id} onNext={onNextAsked} />}
       </nav>
+
+      <ConfirmDialog
+        open={confirmNight}
+        title="Night falls without an execution?"
+        message={`${leftOnBlock?.name ?? 'Someone'} is on the block and has not been executed. Execute them from the Day tab first, or let the night fall: nobody is executed today.`}
+        confirmLabel="Night falls"
+        onConfirm={() => { setConfirmNight(false); onNext() }}
+        onCancel={() => setConfirmNight(false)}
+      />
     </div>
   )
 }

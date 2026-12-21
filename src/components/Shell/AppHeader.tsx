@@ -6,7 +6,7 @@ import { useNightStore } from '@/store/nightStore'
 import { useUiStore } from '@/store/uiStore'
 import type { View, ToolsTab } from '@/store/uiStore'
 import { phaseLabel } from '@/lib/phaseLabel'
-import { onTheBlock } from '@/lib/voteLogic'
+import { awaitingExecution } from '@/lib/voteLogic'
 import { BatCrest } from '@/components/ui/Glyphs'
 import { Modal } from '@/components/ui/Modal'
 import type { GamePhase } from '@/types'
@@ -43,7 +43,7 @@ export function AppHeader() {
   const rolesHidden = useUiStore((s) => s.rolesHidden)
   const setRolesHidden = useUiStore((s) => s.setRolesHidden)
   const { phase, day, script, players } = useGameStore()
-  const { nightType, setNightType, setCurrentStep, setChecked } = useNightStore()
+  const { nightType, setNightType, restart } = useNightStore()
 
   let sub = ''
   if (view === 'grimoire' || view === 'script') sub = script?.meta.name ?? (script ? 'Custom script' : 'No script loaded')
@@ -62,7 +62,7 @@ export function AppHeader() {
             <button
               key={t}
               aria-pressed={nightType === t}
-              onClick={() => { setNightType(t); setCurrentStep(0); setChecked(new Set()) }}
+              onClick={() => { setNightType(t); restart() }}
               className="!min-h-[36px] !px-3 !text-[14px]"
             >
               {t === 'first' ? 'First night' : 'Other nights'}
@@ -93,8 +93,7 @@ function PhaseButton({ phase, day, icon }: Readonly<{ phase: GamePhase; day: num
   const nominations = useGameStore((s) => s.nominations)
   const players = useGameStore((s) => s.players)
   // Someone still on the block when the day ends: the Storyteller may have forgotten the execution
-  const blockNom = phase === 'day' && !nominations.some((n) => n.executed) ? onTheBlock(nominations, players).nomination : null
-  const blockName = blockNom ? players.find((p) => p.id === blockNom.nomineeId)?.name : undefined
+  const blockName = phase === 'day' ? awaitingExecution(nominations, players)?.name : undefined
   const [asking, setAsking] = useState(false)
   const next = nextPhaseLabel(phase, day)
   const label = phaseLabel(phase, day)

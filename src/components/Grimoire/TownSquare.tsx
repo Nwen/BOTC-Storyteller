@@ -13,7 +13,7 @@ import {
 import { Users } from 'lucide-react'
 import { useGameStore } from '@/store/gameStore'
 import { useUiStore } from '@/store/uiStore'
-import { executionThreshold, onTheBlock } from '@/lib/voteLogic'
+import { awaitingExecution, executionThreshold } from '@/lib/voteLogic'
 import { phaseLabel } from '@/lib/phaseLabel'
 import { PHASE_ICONS } from '@/components/ui/phaseIcons'
 import { BluffButton } from './BluffButton'
@@ -60,8 +60,7 @@ export function TownSquare({ players }: Readonly<{ players: Player[] }>) {
   const living = players.filter((p) => p.isAlive).length
   const threshold = executionThreshold(players)
   // Yesterday's votes stay until the next day starts: the block only means something by day
-  const blockNom = phase === 'day' || phase === 'dusk' ? onTheBlock(nominations, players).nomination : null
-  const blockId = blockNom && !nominations.some((n) => n.executed) ? blockNom.nomineeId : null
+  const blockId = phase === 'day' || phase === 'dusk' ? awaitingExecution(nominations, players)?.id ?? null : null
 
   return (
     <div className={`b-arena ${n >= 13 ? 'crowd' : ''}`} onClick={() => selectPlayer(null)}>
