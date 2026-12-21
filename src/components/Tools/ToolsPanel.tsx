@@ -16,6 +16,7 @@ import { MAX_BLUFFS, bluffChoices } from '@/lib/bluffs'
 import { ROLE_MAP } from '@/lib/scriptImport'
 import { CharacterIcon } from '@/components/ui/CharacterIcon'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { JinxList, useGameJinxes } from '@/components/ui/JinxList'
 import { InfoComposer } from '@/components/PlayerInfo/InfoComposer'
 import type { IconSource, RoleBase } from '@/types'
 
@@ -165,6 +166,7 @@ function SetupTab() {
   const allComps = getAllCompositions()
 
   const setupRoles = script?.roles.filter((r) => r.setup) ?? []
+  const jinxes = useGameJinxes()
 
   return (
     <div className="scrollable h-full px-[var(--edge)] py-5 space-y-7">
@@ -206,6 +208,13 @@ function SetupTab() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {jinxes.length > 0 && (
+        <div>
+          <p className="b-eyebrow mb-2"><AlertTriangle size={15} />Jinxes on this script</p>
+          <JinxList jinxes={jinxes} />
         </div>
       )}
 
