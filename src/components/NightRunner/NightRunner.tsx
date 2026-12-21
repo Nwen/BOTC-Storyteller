@@ -43,7 +43,7 @@ function StepCoin({ step, role, size }: Readonly<{ step: NightStep; role: RoleBa
 }
 
 export function NightRunner() {
-  const { script, players, day, bluffs, storytellerRoles, startNight, setPhase } = useGameStore()
+  const { script, players, day, bluffs, storytellerRoles, startNight, startDawn, startDay } = useGameStore()
   const { editOverrides, locales, activeLocale, customTemplates } = useLibraryStore()
   const openComposer = useInfoStore((s) => s.openComposer)
   const goToPlayerInfo = useUiStore((s) => s.goToPlayerInfo)
@@ -143,9 +143,10 @@ export function NightRunner() {
         return
       }
     } else if (nextId === 'dawn') {
-      setPhase('dawn')
+      startDawn()
     } else if (step.id === 'dawn') {
-      setPhase('day')
+      // Through the phase cycle, not a bare phase change: the new day starts without yesterday's nominations
+      startDay()
     }
     if (currentStep === total - 1) reset()
     else setCurrentStep((i) => i + 1)

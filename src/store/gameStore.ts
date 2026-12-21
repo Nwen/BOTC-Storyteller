@@ -28,10 +28,13 @@ interface GameActions {
   loadScript: (script: LoadedScript) => void
 
   // Phase management
-  setPhase: (phase: GamePhase) => void
   advancePhase: () => void
   /** Move on to the next night, whatever the phase (no-op during a night) */
   startNight: () => void
+  /** The night is over: dawn. Only from a night, so that browsing the night steps by day changes nothing */
+  startDawn: () => void
+  /** The day begins, from the night or the dawn: yesterday's nominations go, as in advancePhase */
+  startDay: () => void
 
   // Players
   addPlayer: (name: string) => void
@@ -120,8 +123,6 @@ export const useGameStore = create<GameState & GameActions>()(
 
       loadScript: (script) => set({ script, storytellerRoles: scriptStorytellerRoleIds(script) }),
 
-      setPhase: (phase) => set({ phase }),
-
       advancePhase: () => {
         const { phase, day } = get()
         const { phase: next, dayIncrement } = nextPhase(phase)
@@ -132,6 +133,14 @@ export const useGameStore = create<GameState & GameActions>()(
 
       startNight: () => {
         while (get().phase !== 'night') get().advancePhase()
+      },
+
+      startDawn: () => {
+        if (get().phase === 'night') get().advancePhase()
+      },
+
+      startDay: () => {
+        while (get().phase === 'night' || get().phase === 'dawn') get().advancePhase()
       },
 
       // ── Players ──

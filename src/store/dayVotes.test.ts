@@ -87,3 +87,44 @@ describe('day votes', () => {
     expect(game().players.find((p) => p.name === 'Dee')?.isAlive).toBe(true)
   })
 })
+
+describe('from the night runner to the next day', () => {
+  beforeEach(() => {
+    game().newGame()
+    for (const name of ['Ana', 'Ben', 'Cid', 'Dee', 'Eli', 'Fay']) game().addPlayer(name)
+  })
+
+  /** What the Night tab does: « Night falls », « Dawn », « Start the day » */
+  const runNight = () => { game().startNight(); game().startDawn(); game().startDay() }
+
+  it('starts each day without the nominations of the day before', () => {
+    runNight()
+    game().executeNominee(vote('Ana', 'Ben', 3))
+    expect(game().nominations.some((n) => n.executed)).toBe(true)
+    runNight()
+    expect(game()).toMatchObject({ phase: 'day', day: 1, nominations: [] })
+  })
+
+  it('logs dawn and day like the phase button does', () => {
+    runNight()
+    runNight()
+    expect(game().log.filter((e) => e.kind === 'phase_change').map((e) => e.text)).toEqual([
+      'Phase: Night 1', 'Phase: Dawn 1', 'Phase: Day 1', 'Phase: Dusk 1', 'Phase: Night 2', 'Phase: Dawn 2', 'Phase: Day 2',
+    ])
+  })
+
+  it('leaves the day alone when the night steps are only browsed', () => {
+    runNight()
+    vote('Ana', 'Ben', 3)
+    game().startDawn()
+    game().startDay()
+    expect(game()).toMatchObject({ phase: 'day', day: 0 })
+    expect(game().nominations).toHaveLength(1)
+  })
+
+  it('starts the day from the night too, when the dawn step was skipped', () => {
+    game().startNight()
+    game().startDay()
+    expect(game()).toMatchObject({ phase: 'day', day: 0 })
+  })
+})
