@@ -17,7 +17,7 @@ vi.hoisted(() => {
 
 import { useGameStore } from './gameStore'
 import { onTheBlock } from '@/lib/voteLogic'
-import { ROLE_MAP } from '@/lib/scriptImport'
+import { BASE_SCRIPTS, ROLE_MAP } from '@/lib/scriptImport'
 
 const game = () => useGameStore.getState()
 const id = (name: string) => game().players.find((p) => p.name === name)!.id
@@ -143,6 +143,58 @@ describe('façade', () => {
     expect(game().players[0]?.facadeRoleId).toBe('washerwoman')
     game().setPlayerRole(id('Ana'), 'lunatic')
     expect(game().players[0]?.facadeRoleId).toBeNull()
+  })
+})
+
+describe('alignment of a player who gets another character', () => {
+  const ana = () => game().players.find((p) => p.name === 'Ana')!
+
+  beforeEach(() => {
+    game().newGame()
+    for (const name of ['Ana', 'Ben', 'Cid', 'Dee', 'Eli']) game().addPlayer(name)
+  })
+
+  it('follows the character while roles are handed out, also after a deal', () => {
+    game().loadScript(BASE_SCRIPTS['tb']!)
+    game().randomizeRoles()
+    const dealt = game().players.find((p) => p.alignment === 'good')!
+    game().setPlayerRole(dealt.id, 'imp')
+    expect(game().players.find((p) => p.id === dealt.id)).toMatchObject({ roleId: 'imp', alignment: 'unknown' })
+  })
+
+  it('keeps an alignment set on purpose during setup', () => {
+    game().setPlayerRole(id('Ana'), 'chef')
+    game().setPlayerAlignment(id('Ana'), 'evil')
+    game().setPlayerRole(id('Ana'), 'empath')
+    expect(ana().alignment).toBe('evil')
+  })
+
+  it('does not change once the game runs: a good player made the Demon is a good Demon', () => {
+    game().setPlayerRole(id('Ana'), 'chef')
+    game().setPlayerRole(id('Ben'), 'poisoner')
+    game().startNight()
+    game().setPlayerRole(id('Ana'), 'imp')
+    expect(ana()).toMatchObject({ roleId: 'imp', alignment: 'good' })
+    // A Minion taking over the Demon stays evil
+    game().setPlayerRole(id('Ben'), 'imp')
+    expect(game().players.find((p) => p.name === 'Ben')).toMatchObject({ roleId: 'imp', alignment: 'evil' })
+    // The Storyteller's call stays: the ability may say they turn evil
+    game().setPlayerAlignment(id('Ana'), 'evil')
+    game().setPlayerRole(id('Ana'), 'chef')
+    expect(ana()).toMatchObject({ roleId: 'chef', alignment: 'evil' })
+  })
+
+  it('follows the first character given to a seat that had none, even mid-game', () => {
+    game().startNight()
+    game().setPlayerRole(id('Ana'), 'imp')
+    expect(ana().alignment).toBe('unknown')
+  })
+
+  it('is left alone when the same character is picked again', () => {
+    game().setPlayerRole(id('Ana'), 'chef')
+    game().startNight()
+    game().setPlayerRole(id('Ana'), 'chef')
+    expect(ana().alignment).toBe('unknown')
   })
 })
 

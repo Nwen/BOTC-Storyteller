@@ -3,12 +3,13 @@ import { persist } from 'zustand/middleware'
 import { nanoid } from '@/lib/nanoid'
 import { dealRoles, type Deal } from '@/lib/deal'
 import { MAX_BLUFFS } from '@/lib/bluffs'
-import { hasFacade } from '@/lib/facadeRoles'
+import { alignmentAfterRoleChange, naturalAlignment } from '@/lib/alignment'
 import { ROLE_MAP, currentId, refreshScript } from '@/lib/scriptImport'
 import { scriptStorytellerRoleIds } from '@/lib/storytellerRoles'
 import { phaseLabel } from '@/lib/phaseLabel'
 import { countYesVotes, isExile, isNomination, onTheBlock, thresholdFor, voteOutcome } from '@/lib/voteLogic'
 import { useNightStore } from './nightStore'
+import { useLibraryStore } from './libraryStore'
 import type {
   GameState, GamePhase, Player, Nomination, VoteChoice, LogEntry, LogEntryKind,
   LoadedScript, Alignment, ReminderToken, IconSource,
@@ -124,6 +125,15 @@ const DEFAULT_STATE: GameState = {
 
 // ─── Store ───────────────────────────────────────────────────────────────────
 
+/** A character's team: the script's own copy first (it can redefine an official character), then the library's homebrew */
+function teamOf(script: LoadedScript | null, roleId: string | null) {
+  if (!roleId) return undefined
+  const role = script?.roles.find((r) => r.id === roleId)
+    ?? useLibraryStore.getState().customRoles.find((r) => r.id === roleId)
+    ?? ROLE_MAP.get(roleId)
+  return role?.team
+}
+
 /**
  * A stored game carries a copy of its script's characters: bring them up to date with the
  * database, and follow a character whose id changed since.
@@ -207,12 +217,16 @@ export const useGameStore = create<GameState & GameActions>()(
 
       setPlayerRole: (id, roleId) =>
         set((s) => ({
-          players: s.players.map((p) =>
-            p.id === id
+          players: s.players.map((p) => {
+            if (p.id !== id || p.roleId === roleId) return p
+            return {
+              ...p,
+              roleId,
               // A façade belongs to the role it was picked for: another role starts without one
-              ? { ...p, roleId, facadeRoleId: hasFacade(roleId) && roleId === p.roleId ? p.facadeRoleId ?? null : null }
-              : p,
-          ),
+              facadeRoleId: null,
+              alignment: alignmentAfterRoleChange(p.alignment, teamOf(s.script, p.roleId), s.phase !== 'setup'),
+            }
+          }),
           // A character in play is no longer a bluff
           bluffs: s.bluffs.filter((b) => b !== roleId),
         })),
@@ -428,10 +442,8 @@ export const useGameStore = create<GameState & GameActions>()(
       randomizeRoles: () => {
         const { script, players } = get()
         if (!script || players.length === 0) return null
-        const teamOf = (roleId: string | null) =>
-          roleId ? (script.roles.find((r) => r.id === roleId) ?? ROLE_MAP.get(roleId))?.team : undefined
         // Travellers are not on the setup sheet: they keep their character and their seat is not dealt
-        const seats = players.filter((p) => teamOf(p.roleId) !== 'traveler')
+        const seats = players.filter((p) => teamOf(script, p.roleId) !== 'traveler')
         const deal = dealRoles(script.roles, seats.length)
         if (!deal) return null
 
@@ -441,9 +453,7 @@ export const useGameStore = create<GameState & GameActions>()(
             if (!dealt.has(p.id)) return p
             const role = dealt.get(p.id)
             if (!role) return { ...p, roleId: null, facadeRoleId: null, alignment: 'unknown' }
-            const alignment: Alignment =
-              role.team === 'townsfolk' || role.team === 'outsider' ? 'good' : 'evil'
-            return { ...p, roleId: role.id, facadeRoleId: null, alignment }
+            return { ...p, roleId: role.id, facadeRoleId: null, alignment: naturalAlignment(role.team) ?? 'unknown' }
           }),
           // The bluffs were chosen for the previous deal: some would now be in play
           bluffs: [],
