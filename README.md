@@ -126,6 +126,10 @@ Copies of official characters follow `roles.json` when the app is updated;
 homebrew characters and entries that rewrite an official one are left as
 imported.
 
+A field of the wrong type (`"reminders": "a"`) is left out, with a warning; of
+several images, the first one is shown. If a screen still cannot open, it says so
+and offers to take the script out: players and their characters stay.
+
 [schema]: https://github.com/ThePandemoniumInstitute/botc-release/blob/main/script-schema.json
 
 ## Importing a translation
@@ -158,6 +162,11 @@ imported.
 Partial translations are fine — any missing field falls back to English per-field.
 The importer also accepts the alternative flat-array shape
 `[ { "id": "...", "name": "...", ... }, ... ]`.
+
+A text you correct with **Edit** is kept apart from the translation it corrects, so
+the app can update its own translations without undoing yours; **Reset to original**
+drops the correction. Importing a file for a language already there works the same
+way: what differs counts as a correction. **Export** writes both into one file.
 
 ## Creating custom roles
 

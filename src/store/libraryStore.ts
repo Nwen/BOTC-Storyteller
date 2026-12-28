@@ -15,7 +15,12 @@ interface LibraryActions {
   clearEditOverride: (id: string) => void
 
   // Locale management
+  /** A translation shipped with the app, or a language it does not have yet */
   importLocale: (locale: LocaleData) => void
+  /** A translation file of the user's: over a language already there, what differs is a correction */
+  importUserLocale: (locale: LocaleData) => void
+  setLocaleEdit: (localeKey: string, id: string, override: RoleTextOverride) => void
+  clearLocaleEdit: (localeKey: string, id: string) => void
   deleteLocale: (localeKey: string) => void
   setActiveLocale: (localeKey: string) => void
 
@@ -99,6 +104,36 @@ export const useLibraryStore = create<LibraryState & LibraryActions>()(
           }
         })
       },
+
+      importUserLocale: (incoming) => {
+        const known = get().locales[incoming.locale]
+        get().importLocale(known ? { ...incoming, roles: {} } : incoming)
+        if (!known) return
+        for (const [id, texts] of Object.entries(incoming.roles)) {
+          const shipped = known.roles[id] ?? {}
+          const differs = Object.entries({ ...known.edits?.[id], ...texts }).filter(
+            ([field, text]) => JSON.stringify(text) !== JSON.stringify(shipped[field as keyof RoleTextOverride]),
+          )
+          if (differs.length > 0) get().setLocaleEdit(incoming.locale, id, Object.fromEntries(differs))
+          else get().clearLocaleEdit(incoming.locale, id)
+        }
+      },
+
+      setLocaleEdit: (key, id, override) =>
+        set((s) => {
+          const locale = s.locales[key]
+          if (!locale) return s
+          return { locales: { ...s.locales, [key]: { ...locale, edits: { ...locale.edits, [id]: override } } } }
+        }),
+
+      clearLocaleEdit: (key, id) =>
+        set((s) => {
+          const locale = s.locales[key]
+          if (!locale?.edits?.[id]) return s
+          const edits = { ...locale.edits }
+          delete edits[id]
+          return { locales: { ...s.locales, [key]: { ...locale, edits } } }
+        }),
 
       deleteLocale: (key) =>
         set((s) => {

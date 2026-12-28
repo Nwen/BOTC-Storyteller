@@ -55,6 +55,49 @@ function readJinxes(raw: unknown): Record<string, string> {
   return out
 }
 
+const readText = (raw: unknown) => (typeof raw === 'string' ? raw : undefined)
+const readTexts = (raw: unknown) => (Array.isArray(raw) ? raw.map(String) : undefined)
+
+const FIELD_READERS: Partial<Record<keyof RoleBase, (raw: unknown) => unknown>> = {
+  name: readText,
+  edition: readText,
+  ability: readText,
+  firstNightReminder: readText,
+  otherNightReminder: readText,
+  // Some files list several images: the first is the one shown
+  image: (raw) => readText(Array.isArray(raw) ? raw.find(readText) : raw),
+  reminders: readTexts,
+  remindersGlobal: readTexts,
+}
+
+/**
+ * The fields of a character the app did not write itself. One of the wrong type is left out: it
+ * would break every screen that shows the character.
+ */
+function readFields(raw: object, id: string, warnings: string[]): Partial<RoleBase> {
+  const out: Record<string, unknown> = { ...raw }
+  for (const [field, read] of Object.entries(FIELD_READERS)) {
+    if (out[field] === undefined || out[field] === null) continue
+    out[field] = read(out[field])
+    if (out[field] !== undefined) continue
+    delete out[field]
+    warnings.push(`"${id}": "${field}" could not be read and was left out`)
+  }
+  return out as Partial<RoleBase>
+}
+
+function readMeta(raw: object): Omit<ScriptMeta, 'id'> {
+  const m = raw as Record<string, unknown>
+  return {
+    name: readText(m['name']),
+    author: readText(m['author']),
+    logo: readText(m['logo']),
+    // The night order names characters by id, written like the rest of the file
+    firstNight: readTexts(m['firstNight'])?.map(fileId),
+    otherNight: readTexts(m['otherNight'])?.map(fileId),
+  }
+}
+
 export interface ImportResult {
   script: LoadedScript
   warnings: string[]
@@ -87,13 +130,15 @@ function resolveEntry(
 
   // Homebrew / full object — use as-is, merging missing fields from DB
   const base = ROLE_MAP.get(id)
-  const { jinxes: rawJinxes, team: rawTeam, ...fields } = obj
+  const { jinxes: rawJinxes, team: rawTeam, ...rest } = obj
+  const fields = readFields(rest, id, warnings)
   const jinxes = { ...base?.jinxes, ...readJinxes(rawJinxes) }
   // A team the app does not know is left as written: the entry is then listed under no team
   const team = readTeam(rawTeam) ?? (rawTeam === undefined ? undefined : rawTeam as Team)
   return {
     ...(base ?? {}),
-    ...(fields as Partial<RoleBase>),
+    ...fields,
+    name: fields.name ?? base?.name ?? id,
     ...(team === undefined ? {} : { team }),
     ...(Object.keys(jinxes).length > 0 ? { jinxes } : {}),
     id,
@@ -105,18 +150,19 @@ function resolveEntry(
  * A stored script keeps its own copy of every character. A copy taken straight from the
  * database (the entry was only an id, so it has no `custom` flag) follows the database when
  * its data is corrected; homebrew characters, and entries that override an official one,
- * stay as they were imported.
+ * stay as they were imported, less what an older version let in and could not show.
  */
 export function refreshScript(script: LoadedScript): LoadedScript {
   const seen = new Set<string>()
   const roles: RoleBase[] = []
   for (const stored of script.roles) {
-    const role = 'custom' in stored ? stored : (ROLE_MAP.get(currentId(stored.id)) ?? stored)
+    const known = 'custom' in stored ? undefined : ROLE_MAP.get(currentId(stored.id))
+    const role = known ?? { ...readFields(stored, stored.id, []), name: readText(stored.name) ?? stored.id } as RoleBase
     if (seen.has(role.id)) continue
     seen.add(role.id)
     roles.push(role)
   }
-  return { ...script, roles }
+  return { ...script, meta: readMeta(script.meta), roles }
 }
 
 export function importScriptJson(raw: unknown): ImportResult {
@@ -134,15 +180,7 @@ export function importScriptJson(raw: unknown): ImportResult {
       entry !== null &&
       (entry as Record<string, unknown>)['id'] === '_meta'
     ) {
-      const m = entry as ScriptMeta
-      meta = {
-        name: m.name,
-        author: m.author,
-        logo: m.logo,
-        // The night order names characters by id, written like the rest of the file
-        firstNight: m.firstNight?.map(fileId),
-        otherNight: m.otherNight?.map(fileId),
-      }
+      meta = readMeta(entry)
       continue
     }
 

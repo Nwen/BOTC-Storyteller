@@ -2,9 +2,10 @@
  * Role-text resolution layer.
  *
  * Precedence (highest first):
- *   1. Active-locale translation
- *   2. English edit override
- *   3. Base definition (roles.json / custom role / homebrew)
+ *   1. Correction to the active-locale translation
+ *   2. Active-locale translation
+ *   3. English edit override
+ *   4. Base definition (roles.json / custom role / homebrew)
  *
  * Only display text fields are layered; mechanical fields come from base.
  */
@@ -17,12 +18,15 @@ export function resolveRoleText(
   activeLocale: string,
 ): ResolvedRole {
   const edit = editOverrides[base.id] ?? {}
-  const translation = activeLocale !== 'en' ? (locales[activeLocale]?.roles[base.id] ?? {}) : {}
+  const locale = activeLocale !== 'en' ? locales[activeLocale] : undefined
+  const correction = locale?.edits?.[base.id] ?? {}
+  const translation = locale?.roles[base.id] ?? {}
 
   const pick = <K extends keyof RoleTextOverride>(
     field: K,
     fallback: RoleTextOverride[K],
   ): RoleTextOverride[K] =>
+    (correction[field] as RoleTextOverride[K] | undefined) ??
     (translation[field] as RoleTextOverride[K] | undefined) ??
     (edit[field] as RoleTextOverride[K] | undefined) ??
     fallback

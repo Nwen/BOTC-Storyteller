@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { BASE_SCRIPTS, ROLE_MAP, importScriptJson } from './scriptImport'
+import type { LoadedScript } from '@/types'
+import { BASE_SCRIPTS, ROLE_MAP, importScriptJson, refreshScript } from './scriptImport'
 
 // Official base scripts, team by team, as printed by The Pandemonium Institute.
 const OFFICIAL: Record<string, { edition: string; townsfolk: string[]; outsider: string[]; minion: string[]; demon: string[] }> = {
@@ -152,5 +153,22 @@ describe('team of a script entry', () => {
 
   it('leaves a team it does not know as written', () => {
     expect(teamOf({ id: 'ferryman', name: 'Ferryman', team: 'boatfolk', ability: 'Homebrew.' })).toBe('boatfolk')
+  })
+})
+
+describe('a homebrew entry with fields of the wrong type', () => {
+  const ENTRY = { id: 'ogre2', team: 'demon', image: ['https://x/a.png', 'https://x/b.png'], reminders: 'a', ability: 3 }
+
+  it('keeps what can be shown and says what it left out', () => {
+    const { script, warnings } = importScriptJson([{ id: '_meta', name: 'Samedi', author: { nom: 'x' }, firstNight: 'dusk' }, ENTRY])
+    expect(script.roles[0]).toMatchObject({ id: 'ogre2', name: 'ogre2', team: 'demon', image: 'https://x/a.png' })
+    expect(script.roles[0]!.reminders).toBeUndefined()
+    expect(script.meta).toEqual({ name: 'Samedi' })
+    expect(warnings).toHaveLength(2)
+  })
+
+  it('is repaired in a script an older version saved as it was', () => {
+    const saved = { meta: {}, roles: [{ ...ENTRY, custom: true }] } as unknown as LoadedScript
+    expect(refreshScript(saved).roles[0]).toEqual({ id: 'ogre2', name: 'ogre2', team: 'demon', image: 'https://x/a.png', custom: true })
   })
 })

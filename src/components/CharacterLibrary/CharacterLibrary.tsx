@@ -4,6 +4,7 @@ import { useAllResolvedRoles } from '@/hooks/useRoleResolution'
 import { parseTranslationFile } from '@/lib/translationImport'
 import { TeamBadge, useTeamLabel } from '@/components/ui/TeamBadge'
 import { CharacterIcon } from '@/components/ui/CharacterIcon'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { RoleEditor } from './RoleEditor'
 import { CustomRoleCreator } from './CustomRoleCreator'
 import type { ResolvedRole, Team } from '@/types'
@@ -12,7 +13,7 @@ const TEAM_ORDER: Team[] = ['townsfolk', 'outsider', 'minion', 'demon', 'travele
 
 export function CharacterLibrary() {
   const {
-    locales, activeLocale, setActiveLocale, importLocale, deleteLocale, exportLibrary, importLibrary,
+    locales, activeLocale, setActiveLocale, importUserLocale, deleteLocale, exportLibrary, importLibrary,
     customRoles, removeCustomRole,
   } = useLibraryStore()
 
@@ -20,6 +21,7 @@ export function CharacterLibrary() {
   const [search, setSearch] = useState('')
   const [editRole, setEditRole] = useState<ResolvedRole | null>(null)
   const [showCreator, setShowCreator] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<{ message: string; run: () => void } | null>(null)
   const [localeError, setLocaleError] = useState<string | null>(null)
 
   const transFileRef = useRef<HTMLInputElement>(null)
@@ -43,10 +45,22 @@ export function CharacterLibrary() {
       const text = await file.text()
       const parsed = JSON.parse(text)
       const data = parseTranslationFile(parsed)
-      importLocale(data)
+      importUserLocale(data)
     } catch (e) {
       setLocaleError(e instanceof Error ? e.message : String(e))
     }
+  }
+
+  /** One file with the corrections written into the texts, as any translation file */
+  const exportLocale = () => {
+    const data = locales[activeLocale]
+    if (!data) return
+    const { edits = {}, ...file } = data
+    const roles = { ...file.roles }
+    for (const [id, texts] of Object.entries(edits)) {
+      roles[id] = { ...roles[id], ...JSON.parse(JSON.stringify(texts)) as typeof texts }
+    }
+    download(JSON.stringify({ ...file, roles }, null, 2), `translation-${activeLocale}.json`)
   }
 
   const exportCustom = () => {
@@ -115,10 +129,7 @@ export function CharacterLibrary() {
             onChange={(e) => { const f = e.target.files?.[0]; if (f) handleLocaleFile(f); e.target.value = '' }} />
           {activeLocale !== 'en' && (
             <button
-              onClick={() => {
-                const data = locales[activeLocale]
-                if (data) download(JSON.stringify(data, null, 2), `translation-${activeLocale}.json`)
-              }}
+              onClick={exportLocale}
               className="px-3 py-1 rounded-sm bg-gray-800 hover:bg-gray-700 text-sm"
             >
               Export {activeLocale}
@@ -126,7 +137,10 @@ export function CharacterLibrary() {
           )}
           {activeLocale !== 'en' && (
             <button
-              onClick={() => deleteLocale(activeLocale)}
+              onClick={() => setPendingDelete({
+                message: `Delete the « ${locales[activeLocale]?.name ?? activeLocale} » texts, with your corrections?`,
+                run: () => deleteLocale(activeLocale),
+              })}
               className="px-3 py-1 rounded-sm bg-red-900 hover:bg-red-800 text-sm text-red-300"
             >
               Delete locale
@@ -175,7 +189,7 @@ export function CharacterLibrary() {
 
             <div className="space-y-1">
               {roles.map((role) => (
-                <div key={role.id} className={`flex items-start gap-3 rounded-lg p-2 bg-team-${team} group`}>
+                <div key={role.id} className={`flex items-start gap-3 rounded-lg p-2 bg-team-${team}`}>
                   <CharacterIcon role={role} size={40} className="shrink-0 mt-0.5" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -194,17 +208,20 @@ export function CharacterLibrary() {
                       </div>
                     )}
                   </div>
-                  <div className="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex gap-1 shrink-0">
                     <button
                       onClick={() => setEditRole(role)}
-                      className="px-2 py-1 rounded-sm bg-gray-700 hover:bg-gray-600 text-xs min-h-[32px]"
+                      className="px-3 py-1 rounded-sm bg-gray-700 hover:bg-gray-600 text-xs min-h-[44px]"
                     >
                       Edit
                     </button>
                     {role.custom && (
                       <button
-                        onClick={() => removeCustomRole(role.id)}
-                        className="px-2 py-1 rounded-sm bg-red-900 hover:bg-red-800 text-xs text-red-300 min-h-[32px]"
+                        onClick={() => setPendingDelete({
+                          message: `Delete « ${role.displayName} »? This cannot be undone.`,
+                          run: () => removeCustomRole(role.id),
+                        })}
+                        className="px-3 py-1 rounded-sm bg-red-900 hover:bg-red-800 text-xs text-red-300 min-h-[44px]"
                       >
                         Delete
                       </button>
@@ -220,6 +237,15 @@ export function CharacterLibrary() {
       {editRole && (
         <RoleEditor role={editRole} open={!!editRole} onClose={() => setEditRole(null)} />
       )}
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => { pendingDelete?.run(); setPendingDelete(null) }}
+        title="Delete"
+        message={pendingDelete?.message ?? ''}
+        confirmLabel="Delete"
+        danger
+      />
       <CustomRoleCreator open={showCreator} onClose={() => setShowCreator(false)} />
     </div>
   )
