@@ -62,7 +62,7 @@ export function AppHeader() {
             <button
               key={t}
               aria-pressed={nightType === t}
-              onClick={() => { setNightType(t); restart() }}
+              onClick={() => { if (t !== nightType) { setNightType(t); restart() } }}
               className="!min-h-[36px] !px-3 !text-[14px]"
             >
               {t === 'first' ? 'First night' : 'Other nights'}

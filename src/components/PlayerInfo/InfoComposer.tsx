@@ -3,8 +3,8 @@ import { ArrowRight, ChevronDown, ChevronUp, Eye, Plus, X } from 'lucide-react'
 import { useInfoStore } from '@/store/infoStore'
 import { useLibraryStore } from '@/store/libraryStore'
 import { useGameStore } from '@/store/gameStore'
-import { useAllResolvedRoles } from '@/hooks/useRoleResolution'
-import { useDemonPlayerId, useMinionPlayerIds } from '@/hooks/useRolePool'
+import { useResolvedRoles } from '@/hooks/useRoleResolution'
+import { useDemonPlayerId, useMinionPlayerIds, useRolePool } from '@/hooks/useRolePool'
 import { getAllTemplates, expandTemplateForGame, resolveStatement, resolveTemplateLabel, linkedCharacterIndex, fillOneOfPair, compositionToLogText } from '@/lib/infoResolution'
 import { CharacterPicker } from '@/components/Grimoire/CharacterPicker'
 import { CharacterIcon } from '@/components/ui/CharacterIcon'
@@ -36,7 +36,7 @@ export function InfoComposer() {
 
   const { locales, activeLocale, customStatements, customTemplates } = useLibraryStore()
   const { players, bluffs, script, addLogEntry } = useGameStore()
-  const allRoles = useAllResolvedRoles()
+  const allRoles = useResolvedRoles(useRolePool())
   const demonPlayerId = useDemonPlayerId()
   const minionPlayerIds = useMinionPlayerIds()
   const [charPickerIndex, setCharPickerIndex] = useState<number | null>(null)

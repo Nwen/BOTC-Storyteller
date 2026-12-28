@@ -213,7 +213,7 @@ export const useGameStore = create<GameState & GameActions>()(
       },
 
       removePlayer: (id) =>
-        set((s) => ({ players: s.players.filter((p) => p.id !== id) })),
+        set((s) => ({ players: s.players.filter((p) => p.id !== id).map((p, seatIndex) => ({ ...p, seatIndex })) })),
 
       renamePlayer: (id, name) =>
         set((s) => ({ players: s.players.map((p) => p.id === id ? { ...p, name } : p) })),

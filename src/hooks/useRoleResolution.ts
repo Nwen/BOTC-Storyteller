@@ -26,7 +26,7 @@ export function useResolvedRoles(roles: RoleBase[]): ResolvedRole[] {
   )
 }
 
-/** Returns all roles (DB + custom), resolved for active locale */
+/** The library's roles (DB + custom), resolved for active locale. For the game in progress: useRolePool */
 export function useAllResolvedRoles(): ResolvedRole[] {
   const customRoles = useLibraryStore((s) => s.customRoles)
   const editOverrides = useLibraryStore((s) => s.editOverrides)

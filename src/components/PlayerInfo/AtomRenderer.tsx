@@ -1,6 +1,7 @@
 import { useLibraryStore } from '@/store/libraryStore'
 import { useGameStore } from '@/store/gameStore'
-import { useAllResolvedRoles } from '@/hooks/useRoleResolution'
+import { useResolvedRoles } from '@/hooks/useRoleResolution'
+import { useRolePool } from '@/hooks/useRolePool'
 import { resolveStatement, resolveYesNo } from '@/lib/infoResolution'
 import { TEAM_LABELS } from '@/components/ui/TeamBadge'
 import { Medal } from '@/components/ui/Medal'
@@ -19,7 +20,7 @@ const TONES: Record<string, string> = {
   loric: 'tone-loric',
 }
 
-/** 'grouped': full-screen, but sharing the screen with other characters (e.g. bluffs) */
+/** 'grouped': full-screen, but sharing the screen with other characters (e.g. bluffs) or a list of names */
 type Size = 'preview' | 'full' | 'grouped'
 
 /** Medal diameters; the full-screen card is a size container (cqh / cqw) */
@@ -81,7 +82,7 @@ function StatementAtom({ atom, size }: Readonly<{ atom: Extract<DraftAtom, { kin
     <div className="flex flex-col items-center gap-[3cqh]">
       <Medal
         role={{ id: iconTeam, name: text, team: iconTeam, image: genericTeamIconUrl(iconTeam) }}
-        size={sm ? 56 : COIN.full}
+        size={COIN[size]}
       />
       {statement}
     </div>
@@ -93,8 +94,9 @@ function PlayerAtom({ atom, size }: Readonly<{ atom: Extract<DraftAtom, { kind: 
   const sm = size === 'preview'
   const player = atom.playerId ? players.find((p) => p.id === atom.playerId) : null
   if (!player) return <Placeholder text="[Player]" size={size} />
+  const textSize = sm ? 'text-xl' : size === 'grouped' ? 'text-[clamp(34px,min(10cqw,8.5cqh),84px)] leading-tight' : 'text-[clamp(52px,min(13cqw,14cqh),120px)]'
   return (
-    <div className={`font-display font-bold text-center text-gray-50 ${sm ? 'text-xl' : 'text-[clamp(52px,min(13cqw,14cqh),120px)]'}`}>
+    <div className={`font-display font-bold text-center text-gray-50 ${textSize}`}>
       {player.name}
       <sup className="text-yellow-400 font-semibold ml-[0.15em] text-[0.4em]">{player.seatIndex + 1}</sup>
     </div>
@@ -106,7 +108,7 @@ function CharacterAtom({
   size,
   showAbility,
 }: Readonly<{ atom: Extract<DraftAtom, { kind: 'character' }>; size: Size; showAbility: boolean }>) {
-  const allRoles = useAllResolvedRoles()
+  const allRoles = useResolvedRoles(useRolePool())
   const sm = size === 'preview'
   const role = atom.roleId ? allRoles.find((r) => r.id === atom.roleId) : null
   if (!role) return <Placeholder text="[Character]" size={size} />
