@@ -12,7 +12,7 @@ interface Props {
 }
 
 export function RoleEditor({ role, open, onClose }: Props) {
-  const { editOverrides, locales, activeLocale, setEditOverride, clearEditOverride, importLocale } =
+  const { editOverrides, locales, activeLocale, setEditOverride, clearEditOverride, setLocaleEdit, clearLocaleEdit } =
     useLibraryStore()
 
   const resolved = resolveRoleText(role, editOverrides, locales, activeLocale)
@@ -32,12 +32,7 @@ export function RoleEditor({ role, open, onClose }: Props) {
       otherNightReminder: otherReminder || undefined,
     }
     if (activeLocale !== 'en') {
-      // Write to active locale
-      const existing = locales[activeLocale] ?? { locale: activeLocale, name: activeLocale, roles: {} }
-      importLocale({
-        ...existing,
-        roles: { ...existing.roles, [role.id]: override },
-      })
+      setLocaleEdit(activeLocale, role.id, override)
     } else {
       setEditOverride(role.id, override)
     }
@@ -46,12 +41,7 @@ export function RoleEditor({ role, open, onClose }: Props) {
 
   const reset = () => {
     if (activeLocale !== 'en') {
-      const existing = locales[activeLocale]
-      if (existing) {
-        const roles = { ...existing.roles }
-        delete roles[role.id]
-        importLocale({ ...existing, roles })
-      }
+      clearLocaleEdit(activeLocale, role.id)
     } else {
       clearEditOverride(role.id)
     }
@@ -59,7 +49,7 @@ export function RoleEditor({ role, open, onClose }: Props) {
   }
 
   const isEditing = activeLocale !== 'en'
-    ? !!(locales[activeLocale]?.roles[role.id])
+    ? !!(locales[activeLocale]?.edits?.[role.id])
     : !!(editOverrides[role.id])
 
   return (

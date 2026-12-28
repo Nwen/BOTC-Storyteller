@@ -11,6 +11,7 @@ import { DayPhase } from '@/components/DayPhase/DayPhase'
 import { CharacterLibrary } from '@/components/CharacterLibrary/CharacterLibrary'
 import { ToolsPanel } from '@/components/Tools/ToolsPanel'
 import { GameLog } from '@/components/GameLog/GameLog'
+import { ErrorBoundary } from '@/components/Shell/ErrorBoundary'
 import { AppHeader } from '@/components/Shell/AppHeader'
 import { TabBar } from '@/components/Shell/TabBar'
 import { EndgameNotice } from '@/components/ui/EndgameNotice'
@@ -38,13 +39,15 @@ export default function App() {
       <main className="min-h-0 overflow-hidden grid grid-rows-[auto_minmax(0,1fr)]">
         {showEndgame && <EndgameNotice />}
         <div className="row-start-2 min-h-0">
-          {view === 'grimoire' && <Grimoire />}
-          {view === 'script'   && <ScriptManager />}
-          {view === 'night'    && <NightRunner />}
-          {view === 'day'      && <DayPhase />}
-          {view === 'library'  && <CharacterLibrary />}
-          {view === 'tools'    && <ToolsPanel />}
-          {view === 'log'      && <GameLog />}
+          <ErrorBoundary key={view}>
+            {view === 'grimoire' && <Grimoire />}
+            {view === 'script'   && <ScriptManager />}
+            {view === 'night'    && <NightRunner />}
+            {view === 'day'      && <DayPhase />}
+            {view === 'library'  && <CharacterLibrary />}
+            {view === 'tools'    && <ToolsPanel />}
+            {view === 'log'      && <GameLog />}
+          </ErrorBoundary>
         </div>
       </main>
 

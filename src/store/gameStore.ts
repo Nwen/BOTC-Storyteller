@@ -154,6 +154,19 @@ function upToDate(stored: Partial<GameState>): Partial<GameState> {
   }
 }
 
+/** What the screens need to open a game: a file without it is another kind of file, or a damaged one */
+function isGame(data: unknown): data is Partial<GameState> & Pick<GameState, 'phase' | 'day' | 'players'> {
+  if (typeof data !== 'object' || data === null) return false
+  const g = data as Record<string, unknown>
+  const lists = [g['nominations'], g['log'], g['bluffs'], g['storytellerRoles']]
+  return (g['phase'] === 'setup' || PHASE_CYCLE.includes(g['phase'] as GamePhase))
+    && typeof g['day'] === 'number'
+    && lists.every((l) => l === undefined || Array.isArray(l))
+    && Array.isArray(g['players'])
+    && (g['players'] as (Partial<Player> | null)[]).every((p) =>
+      typeof p?.id === 'string' && typeof p.name === 'string' && typeof p.isAlive === 'boolean' && Array.isArray(p.reminders))
+}
+
 export const useGameStore = create<GameState & GameActions>()(
   persist(
     (set, get) => ({
@@ -491,12 +504,18 @@ export const useGameStore = create<GameState & GameActions>()(
       exportGameState: () => JSON.stringify(get(), null, 2),
 
       importGameState: (json) => {
+        let data: unknown
         try {
-          const data = upToDate(JSON.parse(json) as Partial<GameState>)
-          set((s) => ({ ...s, ...data }))
+          data = JSON.parse(json)
         } catch {
-          throw new Error('Invalid game state JSON')
+          throw new Error('This file could not be read: it is not JSON. The current game is unchanged.')
         }
+        if (!isGame(data)) {
+          throw new Error('This is not a complete game file (from « Export game »). The current game is unchanged.')
+        }
+        const game = upToDate(data)
+        useNightStore.getState().resetForDay(data.day)
+        set((s) => ({ ...DEFAULT_STATE, iconSource: s.iconSource, iconBaseUrl: s.iconBaseUrl, ...game }))
       },
     }),
     {

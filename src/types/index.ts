@@ -234,6 +234,8 @@ export interface LocaleData {
   locale: string        // e.g. 'fr'
   name: string          // e.g. 'Français'
   roles: Record<string, RoleTextOverride>
+  /** The user's corrections, kept apart: the app loads its own translations again at every start */
+  edits?: Record<string, RoleTextOverride>
   teams?: Record<string, string>
   statements?: Record<string, string>
   yesno?: { yes?: string; no?: string }
