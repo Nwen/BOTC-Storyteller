@@ -114,11 +114,12 @@ export function buildNightOrder(
       const role = roleById.get(id)
       if (role && isShown(role)) listed.push(role)
     }
-    // The list cannot know the characters from outside the script: each goes before the first
-    // listed character numbered after it
-    for (const role of offScript) {
+    // Left out of the list (from outside the script, or forgotten by its author): each goes before
+    // the first listed step numbered after it
+    const wakers = [...script.roles.filter(isShown).map((r) => roleById.get(r.id) ?? r), ...offScript]
+    for (const role of wakers) {
       if (number(role) === 0 || listed.includes(role)) continue
-      const at = listed.findIndex((e) => typeof e !== 'string' && number(e) > number(role))
+      const at = listed.findIndex((e) => (typeof e === 'string' ? FIRST_NIGHT_INFO_POSITION[e] : number(e)) > number(role))
       listed.splice(at === -1 ? listed.length : at, 0, role)
     }
     storytellerRoles = listed.filter((e): e is RoleBase => typeof e !== 'string' && isStorytellerTeam(e.team))

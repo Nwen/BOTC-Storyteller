@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { setGuestFlag, useUiStore } from '@/store/uiStore'
+import { setFlag, useUiStore } from '@/store/uiStore'
 import { useInfoStore } from '@/store/infoStore'
 import { loadBundledLocales } from '@/lib/loadBundledLocales'
 import { loadBundledScripts } from '@/lib/loadBundledScripts'
@@ -25,7 +25,8 @@ export default function App() {
   // Where deaths are recorded. It names characters: not on a clock face shown with the roles hidden
   const showEndgame = view === 'night' || ((view === 'grimoire' || view === 'day') && !rolesHidden)
 
-  useEffect(() => setGuestFlag(guest || presenting), [guest, presenting])
+  useEffect(() => setFlag('botc-guest', guest || presenting), [guest, presenting])
+  useEffect(() => setFlag('botc-hidden', rolesHidden), [rolesHidden])
 
   useEffect(() => {
     void loadBundledLocales()

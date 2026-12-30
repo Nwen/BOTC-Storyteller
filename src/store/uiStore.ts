@@ -37,17 +37,20 @@ interface UiState {
   resume: () => void
 }
 
-/** Set while players may be looking: after a reload, the app opens on the lock screen */
-const GUEST_KEY = 'botc-guest'
+/**
+ * What keeps characters from the players survives a reload, and the app closed by the iPad:
+ * `botc-guest` while they may be looking (opens on the lock screen), `botc-hidden` for « Hide »
+ */
+type Flag = 'botc-guest' | 'botc-hidden'
 
-function readGuestFlag(): boolean {
-  try { return sessionStorage.getItem(GUEST_KEY) === '1' } catch { return false }
+function readFlag(key: Flag): boolean {
+  try { return localStorage.getItem(key) === '1' } catch { return false }
 }
 
-export function setGuestFlag(on: boolean) {
+export function setFlag(key: Flag, on: boolean) {
   try {
-    if (on) sessionStorage.setItem(GUEST_KEY, '1')
-    else sessionStorage.removeItem(GUEST_KEY)
+    if (on) localStorage.setItem(key, '1')
+    else localStorage.removeItem(key)
   } catch { /* private mode: nothing to keep */ }
 }
 
@@ -55,8 +58,8 @@ export const useUiStore = create<UiState>()((set) => ({
   view: 'grimoire',
   toolsTab: 'setup',
   selectedPlayerId: null,
-  rolesHidden: false,
-  lock: readGuestFlag() ? 'locked' : 'none',
+  rolesHidden: readFlag('botc-hidden'),
+  lock: readFlag('botc-guest') ? 'locked' : 'none',
   setView: (view) => set({ view }),
   setToolsTab: (toolsTab) => set({ toolsTab }),
   goToPlayerInfo: () => set({ view: 'tools', toolsTab: 'info' }),

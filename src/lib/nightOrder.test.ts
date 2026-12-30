@@ -153,6 +153,12 @@ describe('Minion info and Demon info on the first night', () => {
   })
 
   describe('with an explicit _meta.firstNight', () => {
+    it('still wake a character of the script that the list forgot', () => {
+      const meta = ['dusk', 'minioninfo', 'demoninfo', 'washerwoman', 'dawn']
+      expect(firstNight(['washerwoman', 'kazali', 'chef', 'virgin'], { meta }))
+        .toEqual(['dusk', 'kazali', 'minioninfo', 'demoninfo', 'washerwoman', 'chef', 'dawn'])
+    })
+
     it('follow their place in the list, not the numbers', () => {
       const meta = ['dusk', 'minioninfo', 'snitch', 'kazali', 'demoninfo', 'washerwoman', 'dawn']
       expect(firstNight(['washerwoman', 'snitch', 'kazali'], { meta }))

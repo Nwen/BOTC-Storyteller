@@ -100,6 +100,33 @@ describe('saved game', () => {
   })
 })
 
+describe('what players must not see', () => {
+  it('stays hidden when the iPad reopens the app', async () => {
+    const reopen = async () => {
+      vi.resetModules()
+      return import('./uiStore')
+    }
+    const { setFlag } = await reopen()
+    setFlag('botc-hidden', true)
+    setFlag('botc-guest', true)
+    expect((await reopen()).useUiStore.getState()).toMatchObject({ rolesHidden: true, lock: 'locked' })
+    setFlag('botc-hidden', false)
+    setFlag('botc-guest', false)
+    expect((await reopen()).useUiStore.getState()).toMatchObject({ rolesHidden: false, lock: 'none' })
+  })
+})
+
+describe('seats', () => {
+  it('are numbered again when someone leaves: no number twice', () => {
+    const game = useGameStore.getState
+    game().newGame()
+    for (const name of ['Ana', 'Bo', 'Cy', 'Di']) game().addPlayer(name)
+    game().removePlayer(game().players[1]!.id)
+    game().addPlayer('Eli')
+    expect(game().players.map((p) => [p.name, p.seatIndex])).toEqual([['Ana', 0], ['Cy', 1], ['Di', 2], ['Eli', 3]])
+  })
+})
+
 describe('startNight', () => {
   beforeEach(() => useGameStore.getState().newGame())
 

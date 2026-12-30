@@ -4,7 +4,7 @@ import { Modal } from '@/components/ui/Modal'
 import { useGameStore } from '@/store/gameStore'
 import { useLibraryStore } from '@/store/libraryStore'
 import { resolveRoleText } from '@/lib/roleResolution'
-import { ROLE_MAP } from '@/lib/scriptImport'
+import { useRolePool } from '@/hooks/useRolePool'
 import { actedFacadeId } from '@/lib/facadeRoles'
 import type { RoleBase } from '@/types'
 
@@ -27,6 +27,7 @@ export function ReminderPicker({ open, onClose, onSelect }: Props) {
   const [customText, setCustomText] = useState('')
   const { script, players, storytellerRoles } = useGameStore()
   const { editOverrides, locales, activeLocale } = useLibraryStore()
+  const pool = useRolePool()
 
   const options: ReminderOption[] = useMemo(() => {
     if (!script) return []
@@ -39,10 +40,7 @@ export function ReminderPicker({ open, onClose, onSelect }: Props) {
     ])
     // Characters from outside the script still have reminders: Fabled the Storyteller brought in,
     // a Traveller seated from the whole library
-    const offScript = [...inPlayIds]
-      .filter((id) => !script.roles.some((r) => r.id === id))
-      .map((id) => ROLE_MAP.get(id))
-      .filter((r): r is RoleBase => r !== undefined)
+    const offScript = pool.filter((r) => inPlayIds.has(r.id) && !script.roles.some((s) => s.id === r.id))
 
     for (const role of [...script.roles, ...offScript]) {
       const resolved = resolveRoleText(role as RoleBase, editOverrides, locales, activeLocale)
@@ -58,7 +56,7 @@ export function ReminderPicker({ open, onClose, onSelect }: Props) {
       }
     }
     return result
-  }, [script, players, storytellerRoles, editOverrides, locales, activeLocale])
+  }, [script, players, storytellerRoles, pool, editOverrides, locales, activeLocale])
 
   const filtered = options.filter(
     (o) =>

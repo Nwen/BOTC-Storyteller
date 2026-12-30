@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useGameStore } from '@/store/gameStore'
 import { useLibraryStore } from '@/store/libraryStore'
-import { BASE_ROLES, ROLE_MAP } from '@/lib/scriptImport'
+import { BASE_ROLES } from '@/lib/scriptImport'
 import type { RoleBase } from '@/types'
 
 /** Full character pool for the current game: script roles + custom roles */
@@ -22,13 +22,8 @@ export function useRolePool(): RoleBase[] {
 
 /** Look up a role from the full pool by id */
 export function useRoleById(id: string | null | undefined): RoleBase | null {
-  const customRoles = useLibraryStore((s) => s.customRoles)
-  return useMemo(() => {
-    if (!id) return null
-    const custom = customRoles.find((r) => r.id === id)
-    if (custom) return custom
-    return ROLE_MAP.get(id) ?? null
-  }, [id, customRoles])
+  const pool = useRolePool()
+  return useMemo(() => pool.find((r) => r.id === id) ?? null, [id, pool])
 }
 
 /** Players currently holding a minion-team character (Marionette included), in seat order */

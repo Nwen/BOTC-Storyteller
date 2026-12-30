@@ -57,7 +57,7 @@ export function PresentationMode() {
         </button>
       </div>
 
-      <section className={`b-card ${rotated ? 'turned' : ''} ${recipient ? '' : '!grid-rows-[minmax(0,1fr)]'}`}>
+      <section onClick={handleClose} className={`b-card ${rotated ? 'turned' : ''} ${recipient ? '' : '!grid-rows-[minmax(0,1fr)]'}`}>
         {recipient && (
           <div className="b-address"><span />{recipient}<span /></div>
         )}
@@ -65,9 +65,16 @@ export function PresentationMode() {
           {/* min-height + centring: when the info is taller than the card it starts
               at the top and scrolls, instead of losing its first lines */}
           <div className="inner">
-            {groupCharacters(draft).map((group) =>
+            {groupAtoms(draft).map((group, i, groups) =>
               group.atoms.length === 1 ? (
-                <AtomRenderer key={group.start} atom={group.atoms[0]!} size="full" showAbility={showAbility} />
+                // Above several names, the picture leaves them the room
+                <AtomRenderer key={group.start} atom={group.atoms[0]!} size={isNames(groups[i + 1]) ? 'grouped' : 'full'} showAbility={showAbility} />
+              ) : isNames(group) ? (
+                <div key={group.start} className="flex flex-col gap-[1.5cqh]">
+                  {group.atoms.map((atom, i) => (
+                    <AtomRenderer key={i} atom={atom} size="grouped" />
+                  ))}
+                </div>
               ) : (
                 <div key={group.start} className="b-triangle">
                   {group.atoms.map((atom, i) => (
@@ -86,12 +93,17 @@ export function PresentationMode() {
   )
 }
 
-/** Consecutive character atoms (e.g. the three Demon bluffs) are laid out together, as a triangle */
-function groupCharacters(atoms: DraftAtom[]): Array<{ start: number; atoms: DraftAtom[] }> {
-  const groups: Array<{ start: number; atoms: DraftAtom[] }> = []
+interface AtomGroup { start: number; atoms: DraftAtom[] }
+
+/** Several players in a row: a list of names */
+const isNames = (group?: AtomGroup) => !!group && group.atoms.length > 1 && group.atoms[0]!.kind === 'player'
+
+/** Consecutive characters (e.g. the three Demon bluffs) are laid out together, as a triangle; consecutive players, as a list */
+function groupAtoms(atoms: DraftAtom[]): AtomGroup[] {
+  const groups: AtomGroup[] = []
   atoms.forEach((atom, i) => {
     const last = groups[groups.length - 1]
-    if (atom.kind === 'character' && last?.atoms[0]?.kind === 'character') last.atoms.push(atom)
+    if ((atom.kind === 'character' || atom.kind === 'player') && last?.atoms[0]?.kind === atom.kind) last.atoms.push(atom)
     else groups.push({ start: i, atoms: [atom] })
   })
   return groups
